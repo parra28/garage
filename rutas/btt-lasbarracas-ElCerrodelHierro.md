@@ -4,7 +4,7 @@ zona: Sierra Norte de Sevilla
 provincia: Sevilla
 bici: mtb
 dificultad: 4
-fecha: 2021-12-07
+fecha: 2026-12-07
 parking: El Pedroso
 tags: [mtb, tecnica, trialera, el pedroso, cazalla, sierra norte, las barracas, camino viejo]
 ---
