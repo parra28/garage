@@ -302,9 +302,8 @@ main { padding: 0 0 48px; }
 
 /* el viento: panel bajo el mapa de la ruta */
 .viento-panel[hidden] { display: none; }
-.viento-cab { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
-.viento-cab .titulo-panel { margin-bottom: 0; }
-.viento-ver, .control-viento-ver { font-size: 0.86rem; color: var(--apagado); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.viento-panel .titulo-panel { margin-bottom: 0; }
+.control-viento-ver { font-size: 0.86rem; color: var(--apagado); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .viento-hora { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; margin: 12px 0 10px; }
 .viento-hora label { font-size: 0.86rem; color: var(--apagado); }
 .viento-hora input[type="range"], .control-viento input[type="range"] { width: 100%; accent-color: var(--tinta); margin: 0; }
@@ -327,18 +326,11 @@ main { padding: 0 0 48px; }
 
 /* flechas de viento sobre los mapas: apuntan hacia donde sopla */
 .flecha-viento {
-  position: relative; width: 30px; height: 30px; display: grid; place-items: center;
-  pointer-events: none;
+  width: 26px; height: 26px; display: grid; place-items: center; pointer-events: none;
 }
 .flecha-viento svg {
   width: 16px; height: 16px; fill: var(--tinta); stroke: var(--panel); stroke-width: 2.2; stroke-linejoin: round;
-  paint-order: stroke; transition: transform 0.25s ease;
-}
-.flecha-viento b {
-  position: absolute; left: 50%; top: 100%; transform: translate(-50%, -6px);
-  font-size: 9px; line-height: 1; font-weight: 700; color: var(--tinta);
-  font-variant-numeric: tabular-nums; white-space: nowrap;
-  text-shadow: 0 0 2px var(--panel), 0 0 2px var(--panel), 0 0 3px var(--panel);
+  paint-order: stroke; transition: transform 0.25s ease, width 0.25s ease, height 0.25s ease;
 }
 
 /* control del viento en el mapa de rutas */
@@ -354,6 +346,9 @@ main { padding: 0 0 48px; }
 .control-viento-cab span { font-weight: 700; }
 .control-viento-cab output { font-variant-numeric: tabular-nums; color: var(--apagado); white-space: nowrap; }
 .control-viento-ver { margin-top: 6px; font-size: 0.8rem; }
+.control-viento-dato { margin: 6px 0 0; font-size: 0.8rem; line-height: 1.35; }
+.control-viento-escala { margin: 4px 0 0; font-size: 0.75rem; color: var(--apagado); display: flex; align-items: center; gap: 5px; }
+.control-viento-escala svg { fill: var(--tinta); }
 @media (max-width: 620px) { .control-viento { width: 190px; padding: 8px 10px; } .control-viento:not([open]) { width: auto; } }
 
 .prosa { max-width: 68ch; }

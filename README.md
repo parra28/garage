@@ -437,19 +437,26 @@ métricas, incluido el tiempo real en movimiento.
 
 ### Viento
 
-Los mapas muestran la previsión de viento de [Open-Meteo](https://open-meteo.com/)
-(gratuita, sin cuenta, datos con licencia CC BY 4.0) para los próximos tres
-días. La pide el navegador de quien visita la página al abrirla, una sola vez,
-y la guarda media hora en la sesión (`assets/viento.js`).
+Los dos mapas (el de rutas y el de cada ruta) muestran la previsión de viento
+de [Open-Meteo](https://open-meteo.com/) (gratuita, sin cuenta, datos con
+licencia CC BY 4.0) para los próximos tres días, con la misma configuración
+(`assets/viento.js`):
 
-- **Ficha de ruta:** bajo el mapa se elige la hora de salida. La línea de la
-  ruta se pinta según cómo pilla el viento en cada tramo: de cara (viene de
-  menos de 45° del rumbo), a favor (de más de 135°) o lateral. Cada tramo usa
-  el viento del punto más cercano de los que se piden (uno cada ~10 km, hasta 12) a la
-  hora a la que se pasaría por él, con la media real de la ruta o, si el GPX
-  no trae tiempos, la estimada. Encima, flechas con dirección y fuerza.
-- **Mapa de rutas:** una malla de unas 48 flechas sobre la zona de todas las
-  rutas, repartidas según su forma, con su selector de hora.
+- **Una malla de puntos reales**, como mucho 64, sobre la zona de las rutas y
+  todo lo que se ve al abrir el mapa. Se pide una sola vez por página, desde
+  el navegador de quien la visita, y se guarda media hora en la sesión.
+- **Un campo de flechas** que llena el mapa, una cada ~45 px, interpolado
+  entre los puntos de la malla (con las componentes del viento, no con el
+  ángulo). Se rehace al mover o acercar el mapa. La flecha apunta hacia donde
+  sopla y su tamaño dice la fuerza: de 12 px en calma a 24 px a 40 km/h o más.
+- **Un control en la esquina**, plegado en el móvil: la hora, el viento en el
+  centro del mapa y "Ver en el mapa".
+
+En la ficha de ruta, además, la línea se pinta según cómo pilla el viento en
+cada tramo: de cara (viene de menos de 45° del rumbo), a favor (de más de
+135°) o lateral, a la hora a la que se pasaría por él con la media real de la
+ruta (o la estimada si el GPX no trae tiempos). Bajo el mapa va el resumen con
+los porcentajes y su propio deslizador de hora, sincronizado con el del mapa.
 
 Es viento a 10 m del suelo: en valles y cerros el real cambia.
 

@@ -729,13 +729,10 @@ export function paginaRuta({ base, r, otras, ver = "" }) {
   <section class="panel ajustado c12"><div id="mapa" class="mapa"></div></section>
 
   <section class="panel c12 viento-panel" id="viento" hidden>
-    <div class="viento-cab">
-      <h2 class="titulo-panel">Viento</h2>
-      <label class="viento-ver"><input type="checkbox" id="viento-en-mapa" checked> Ver en el mapa</label>
-    </div>
+    <h2 class="titulo-panel">Viento</h2>
     <div class="viento-hora">
       <label for="viento-hora">Salida</label>
-      <input type="range" id="viento-hora">
+      <input type="range" id="viento-hora" disabled>
       <output id="viento-hora-texto" for="viento-hora">…</output>
     </div>
     <p class="viento-resumen" id="viento-resumen">Cargando la previsión…</p>
@@ -745,7 +742,7 @@ export function paginaRuta({ base, r, otras, ver = "" }) {
       <span><i class="v-lateral"></i>Lateral</span>
       <span><i class="v-favor"></i>A favor</span>
     </div>
-    <p class="viento-pie">Previsión de <a href="https://open-meteo.com/" rel="noopener noreferrer" target="_blank">Open-Meteo</a> a 10 m del suelo, en varios puntos de la ruta y a la hora a la que pasarías por cada tramo${
+    <p class="viento-pie">Previsión de <a href="https://open-meteo.com/" rel="noopener noreferrer" target="_blank">Open-Meteo</a> a 10 m del suelo, en una malla de puntos sobre la zona. Las flechas del mapa dan el viento a la hora elegida; los colores de la ruta, el de la hora a la que pasarías por cada tramo${
       r.distancia && (r.tiempoMovimiento || r.tiempoEstimado)
         ? ` a ${decimal((r.distancia / (r.tiempoMovimiento || r.tiempoEstimado)) * 3.6)} km/h de media${r.tiempoMovimiento ? ", la de esta ruta" : ", la estimada"}`
         : ""
