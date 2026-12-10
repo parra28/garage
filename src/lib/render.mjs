@@ -742,6 +742,7 @@ export function paginaRuta({ base, r, otras, ver = "" }) {
       <span><i class="v-lateral"></i>Lateral</span>
       <span><i class="v-favor"></i>A favor</span>
     </div>
+    <p class="viento-pista">Para ver los km/h en cualquier punto, toca el mapa (o pasa el ratón por encima en el ordenador). El color de las flechas también los dice: de gris, flojo, a azul oscuro, más de 30 km/h.</p>
     <p class="viento-pie">Previsión de <a href="https://open-meteo.com/" rel="noopener noreferrer" target="_blank">Open-Meteo</a> a 10 m del suelo, en una malla de puntos sobre la zona. Las flechas del mapa dan el viento a la hora elegida; los colores de la ruta, el de la hora a la que pasarías por cada tramo${
       r.distancia && (r.tiempoMovimiento || r.tiempoEstimado)
         ? ` a ${decimal((r.distancia / (r.tiempoMovimiento || r.tiempoEstimado)) * 3.6)} km/h de media${r.tiempoMovimiento ? ", la de esta ruta" : ", la estimada"}`

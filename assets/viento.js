@@ -27,6 +27,18 @@
   var PASO_PX = 45; // separación entre flechas en pantalla
   var MAX_PUNTOS = 64; // puntos reales que se piden a Open-Meteo, como mucho
   var FLECHA = '<path d="M12 2.5 18 11h-4v10.5h-4V11H6z"/>';
+  // la fuerza del viento por colores: un solo tono, de gris a azul oscuro,
+  // para no confundirse con el rojo y el verde de "de cara" y "a favor"
+  var TRAMOS = [
+    { hasta: 10, color: "#a4abb1", texto: "0–10" },
+    { hasta: 20, color: "#6b8aa3", texto: "10–20" },
+    { hasta: 30, color: "#34566e", texto: "20–30" },
+    { hasta: Infinity, color: "#14283a", texto: "+30" },
+  ];
+  function colorDe(vel) {
+    for (var i = 0; i < TRAMOS.length; i++) if (vel < TRAMOS[i].hasta) return TRAMOS[i].color;
+    return TRAMOS[TRAMOS.length - 1].color;
+  }
 
   // ------------------------------------------------------------ utilidades
   function rad(g) { return (g * Math.PI) / 180; }
@@ -175,11 +187,11 @@
       if (!el) return;
       var w = viento(marca.lat, marca.lon, hora);
       var svg = el.querySelector("svg");
-      // de 12 px (calma) a 24 px (40 km/h o más)
-      var tam = 12 + Math.min(w.vel, 40) * 0.3;
+      // el color dice los km/h y el tamaño lo refuerza: de 13 a 21 px
+      var tam = 13 + Math.min(w.vel, 40) * 0.2;
       svg.style.width = svg.style.height = tam.toFixed(1) + "px";
       svg.style.transform = "rotate(" + ((w.dir + 180) % 360).toFixed(0) + "deg)";
-      svg.style.opacity = (0.55 + Math.min(w.vel, 40) / 100).toFixed(2);
+      svg.style.fill = colorDe(w.vel);
     }
 
     function rehacer() {
@@ -212,6 +224,11 @@
     };
   }
 
+  /** true en pantallas táctiles sin ratón: el viento se ve al tocar. */
+  function tocar() {
+    return !!(window.matchMedia && window.matchMedia("(hover: none)").matches);
+  }
+
   // ------------------------------------------------------ control del mapa
   /** El mismo control en los dos mapas, plegable en el móvil. */
   function controlDelMapa(mapa) {
@@ -224,9 +241,10 @@
         '<summary class="control-viento-cab"><span>Viento</span><output class="cv-hora">cargando…</output></summary>' +
         '<input type="range" class="cv-rango" aria-label="Hora de la previsión del viento" disabled>' +
         '<p class="control-viento-dato cv-dato"></p>' +
-        '<p class="control-viento-escala" aria-hidden="true">' +
-        '<svg viewBox="0 0 24 24" style="width:12px;height:12px">' + FLECHA + "</svg> flojo " +
-        '<svg viewBox="0 0 24 24" style="width:22px;height:22px">' + FLECHA + "</svg> fuerte</p>" +
+        '<div class="control-viento-escala" aria-hidden="true">' +
+        TRAMOS.map(function (t) { return '<span><i style="background:' + t.color + '"></i>' + t.texto + "</span>"; }).join("") +
+        "<small>km/h</small></div>" +
+        '<p class="control-viento-pista">' + (tocar() ? "Toca el mapa para ver el viento en ese punto." : "Pasa el ratón por el mapa para ver el viento en cada punto.") + "</p>" +
         '<label class="control-viento-ver"><input type="checkbox" class="cv-ver" checked> Ver en el mapa</label>';
       L.DomEvent.disableClickPropagation(div);
       L.DomEvent.disableScrollPropagation(div);
@@ -282,12 +300,45 @@
         ctl.dato.innerHTML = "En el centro del mapa: del <b>" + deDonde(w.dir) + "</b>, <b>" + kmh(w.vel) + " km/h</b>";
       }
 
+      // el viento en un punto: al tocar el mapa (móvil) o al pasar el ratón
+      var globo = L.tooltip({ direction: "top", offset: [0, -12], className: "globo-viento", opacity: 1 });
+      var donde = null;
+      function ensenar(ll) {
+        if (!ll || !ctl.ver.checked || !m.limites.contains(ll)) { quitar(); return; }
+        donde = ll;
+        var w = viento(ll.lat, ll.lng, actual);
+        globo
+          .setLatLng(ll)
+          .setContent(
+            '<span class="gv-punto" style="background:' + colorDe(w.vel) + '"></span>' +
+            "<b>" + kmh(w.vel) + " km/h</b> del " + deDonde(w.dir) +
+            (w.rachas ? '<span class="gv-rachas">rachas de ' + kmh(w.rachas) + " km/h</span>" : "")
+          );
+        if (!mapa.hasLayer(globo)) mapa.openTooltip(globo);
+      }
+      function quitar() {
+        donde = null;
+        if (mapa.hasLayer(globo)) mapa.closeTooltip(globo);
+      }
+      // tocar una ruta en el mapa de rutas abre su ficha: ahí no sale el globo
+      function sobreUnaRuta(e) {
+        var t = e.originalEvent && e.originalEvent.target;
+        return !!(t && t.classList && t.classList.contains("leaflet-interactive"));
+      }
+      if (tocar()) {
+        mapa.on("click", function (e) { if (sobreUnaRuta(e)) quitar(); else ensenar(e.latlng); });
+      } else {
+        mapa.on("mousemove", function (e) { ensenar(e.latlng); });
+        mapa.on("mouseout", quitar);
+      }
+
       function elegir(h) {
         actual = h;
         deslizadores.forEach(function (d) { d.value = h; });
         etiquetas.forEach(function (e) { e.textContent = etiquetaHora(horas[h], h === inicio); });
         campo.hora(h);
         datoCentro(h);
+        if (donde) ensenar(donde);
         if (opciones.alCambiar) opciones.alCambiar(h, viento, horas);
       }
 
@@ -300,6 +351,7 @@
       });
       ctl.ver.addEventListener("change", function () {
         campo.mostrar(ctl.ver.checked);
+        if (!ctl.ver.checked) quitar();
         if (opciones.alVer) opciones.alVer(ctl.ver.checked);
       });
       mapa.on("moveend", function () { datoCentro(actual); });

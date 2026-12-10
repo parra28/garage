@@ -448,9 +448,14 @@ licencia CC BY 4.0) para los próximos tres días, con la misma configuración
 - **Un campo de flechas** que llena el mapa, una cada ~45 px, interpolado
   entre los puntos de la malla (con las componentes del viento, no con el
   ángulo). Se rehace al mover o acercar el mapa. La flecha apunta hacia donde
-  sopla y su tamaño dice la fuerza: de 12 px en calma a 24 px a 40 km/h o más.
+  sopla y **su color dice los km/h**, en cuatro tramos de un solo tono (0–10,
+  10–20, 20–30 y más de 30, de gris a azul oscuro, para no confundirse con el
+  rojo y el verde de la ruta); el tamaño lo refuerza.
+- **El viento en un punto:** al tocar el mapa en el móvil, o al pasar el
+  ratón en el ordenador, un globo da los km/h, la dirección y las rachas.
+  Tocar una ruta en el mapa de rutas abre su ficha, no el globo.
 - **Un control en la esquina**, plegado en el móvil: la hora, el viento en el
-  centro del mapa y "Ver en el mapa".
+  centro del mapa, la escala de colores y "Ver en el mapa".
 
 En la ficha de ruta, además, la línea se pinta según cómo pilla el viento en
 cada tramo: de cara (viene de menos de 45° del rumbo), a favor (de más de
