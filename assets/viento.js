@@ -54,12 +54,12 @@
   }
 
   /** Flecha que apunta hacia donde va el viento, con su velocidad. */
-  function iconoFlecha(desde, velocidad, clase) {
+  function iconoFlecha(desde, velocidad, clase, ancla) {
     var hacia = (desde + 180) % 360;
     return L.divIcon({
       className: "",
-      iconSize: [44, 44],
-      iconAnchor: [22, 22],
+      iconSize: [30, 30],
+      iconAnchor: ancla || [15, 15],
       html:
         '<div class="flecha-viento ' + (clase || "") + '" title="Viento del ' + deDonde(desde) + ", " + kmh(velocidad) + ' km/h">' +
         '<svg viewBox="0 0 24 24" style="transform:rotate(' + hacia.toFixed(0) + 'deg)" aria-hidden="true">' +
@@ -147,8 +147,8 @@
     var vel = m.velocidad > 0 ? m.velocidad : 5; // m/s
     panel.hidden = false;
 
-    // puntos donde se pide el viento: uno cada ~20 km, entre 2 y 6
-    var n = Math.max(2, Math.min(6, Math.round(total / 20000) + 1));
+    // puntos donde se pide el viento: uno cada ~10 km, entre 3 y 12
+    var n = Math.max(3, Math.min(12, Math.round(total / 10000) + 1));
     var muestras = [];
     for (var k = 0; k < n; k++) {
       var objetivo = (total * k) / (n - 1);
@@ -225,7 +225,8 @@
           });
           muestras.forEach(function (p) {
             var w = vientoEn(p[0], iSalida);
-            L.marker([p[3], p[4]], { icon: iconoFlecha(w.dir, w.vel), interactive: false, keyboard: false, zIndexOffset: 400 }).addTo(capa);
+            // a un lado del trazado, para no tapar la linea ni las marcas de km
+            L.marker([p[3], p[4]], { icon: iconoFlecha(w.dir, w.vel, "", [-4, 22]), interactive: false, keyboard: false, zIndexOffset: 400 }).addTo(capa);
           });
           if (visible && m.mapa && !m.mapa.hasLayer(capa)) capa.addTo(m.mapa);
 
@@ -267,7 +268,12 @@
   function montarExplorar(m) {
     if (!m.mapa || !m.limites || !m.limites.isValid()) return;
     var b = m.limites.pad(0.08);
-    var filas = 4, columnas = 5;
+    // unas 48 flechas, repartidas segun la forma de la zona para que queden
+    // a distancias parecidas en horizontal y en vertical
+    var ancho = (b.getEast() - b.getWest()) * Math.cos((b.getCenter().lat * Math.PI) / 180);
+    var alto = b.getNorth() - b.getSouth();
+    var columnas = Math.max(3, Math.round(Math.sqrt(48 * (ancho / alto))));
+    var filas = Math.max(3, Math.round(48 / columnas));
     var puntos = [];
     for (var f = 0; f < filas; f++) {
       for (var c = 0; c < columnas; c++) {
@@ -313,7 +319,7 @@
         capa.clearLayers();
         datos.forEach(function (p, k) {
           if (p.vel[i] === undefined || p.vel[i] === null) return;
-          L.marker(puntos[k], { icon: iconoFlecha(p.dir[i], p.vel[i], "grande"), interactive: false, keyboard: false }).addTo(capa);
+          L.marker(puntos[k], { icon: iconoFlecha(p.dir[i], p.vel[i]), interactive: false, keyboard: false }).addTo(capa);
         });
       });
     });
