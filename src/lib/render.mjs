@@ -580,47 +580,63 @@ export function paginaIndice({ base, rutas, zonas, ver = "" }) {
 
 /**
  * Las subidas de la ruta, detectadas en el build (ver detectarSubidas en
- * gpx.mjs). Cada fila se pulsa para ver el tramo en el mapa y en el perfil.
+ * gpx.mjs), ordenadas de la más dura a la menos dura. Se ven las cinco
+ * primeras y el resto queda en un desplegable. Cada fila se pulsa para ver
+ * el tramo en el mapa y en el perfil. Va en la columna lateral, encima de
+ * las paradas.
  */
-function panelSubidas(r) {
+const SUBIDAS_A_LA_VISTA = 5;
+
+function bloqueSubidas(r) {
   const subidas = r.subidas || [];
   if (!r.conAltitud) return "";
   if (subidas.length === 0) {
-    return `<section class="panel c12 subidas-panel">
+    return `<div class="bloque-lateral subidas-bloque">
     <h2 class="titulo-panel">Subidas</h2>
-    <p class="subidas-nada">Ninguna. No hay ningún tramo que gane 40 metros o más a una media del 3 % o superior.</p>
-  </section>`;
+    <p class="subidas-nada">Ninguna. No hay ningún tramo de más de 500 metros que gane 40 metros o más a una media del 3 % o superior.</p>
+  </div>`;
   }
+  // dureza: desnivel por pendiente media, premia lo largo y lo empinado
   const dureza = (x) => x.desnivel * x.media;
-  const masDura = subidas.reduce((a, b) => (dureza(b) > dureza(a) ? b : a));
-  const mayor = Math.max(...subidas.map((x) => x.desnivel));
-  const suma = subidas.reduce((a, x) => a + x.desnivel, 0);
-  const filas = subidas
-    .map((x, i) => {
-      const dura = x === masDura && subidas.length > 1;
-      return `<li><button type="button" class="subida${dura ? " es-la-dura" : ""}" data-inicio="${Math.round(x.inicio)}" data-fin="${Math.round(x.fin)}"
-        aria-label="Subida ${i + 1}: del km ${decimal(x.inicio / 1000)} al ${decimal(x.fin / 1000)}, ${km(x.largo)} kilómetros, ${entero(x.desnivel)} metros de desnivel al ${decimal(x.media)} por ciento. Ver en el mapa">
+  const orden = [...subidas].sort((a, b) => dureza(b) - dureza(a));
+  const mayor = Math.max(...subidas.map(dureza));
+  const fila = (x, i) => `<li><button type="button" class="subida${i === 0 && orden.length > 1 ? " es-la-dura" : ""}" data-inicio="${Math.round(x.inicio)}" data-fin="${Math.round(
+    x.fin
+  )}"
+        aria-label="Subida ${i + 1} en dureza: del km ${decimal(x.inicio / 1000)} al ${decimal(x.fin / 1000)}, ${km(x.largo)} kilómetros, ${entero(
+    x.desnivel
+  )} metros de desnivel al ${decimal(x.media)} por ciento. Ver en el mapa">
         <span class="subida-num">${i + 1}</span>
-        <span class="subida-donde"><b>km ${decimal(x.inicio / 1000)} → ${decimal(x.fin / 1000)}</b><small>de ${entero(x.altInicio)} a ${entero(x.altFin)} m${dura ? ` · <em>la más dura</em>` : ""}</small></span>
+        <span class="subida-donde"><b>km ${decimal(x.inicio / 1000)} → ${decimal(x.fin / 1000)}</b><small>de ${entero(x.altInicio)} a ${entero(x.altFin)} m</small></span>
         <span class="subida-cifras">
           <span><b>${km(x.largo)}</b> km</span>
           <span><b>+${entero(x.desnivel)}</b> m</span>
-          <span><b>${decimal(x.media)}</b> % media</span>
+          <span><b>${decimal(x.media)}</b> %</span>
           <span>máx <b>${decimal(x.maxima)}</b> %</span>
         </span>
-        <span class="subida-barra"><i class="pend-${banda(x.media)}" style="width:${((x.desnivel / mayor) * 100).toFixed(1)}%"></i></span>
+        <span class="subida-barra"><i class="pend-${banda(x.media)}" style="width:${((dureza(x) / mayor) * 100).toFixed(1)}%"></i></span>
       </button></li>`;
-    })
-    .join("");
-  return `<section class="panel c12 subidas-panel">
-    <div class="subidas-cabeza">
-      <h2 class="titulo-panel">Subidas</h2>
-      <p class="subidas-resumen">${subidas.length === 1 ? "Una subida" : `${subidas.length} subidas`} con ${entero(suma)} m de los ${entero(
-        r.desnivelPositivo
-      )} m de desnivel de la ruta. Pulsa una para verla en el mapa y en el perfil.</p>
-    </div>
-    <ol class="subidas">${filas}</ol>
-  </section>`;
+  const vista = orden.slice(0, SUBIDAS_A_LA_VISTA);
+  const resto = orden.slice(SUBIDAS_A_LA_VISTA);
+  const suma = subidas.reduce((a, x) => a + x.desnivel, 0);
+  const total = subidas.length === 1 ? "Una subida" : `${subidas.length} subidas`;
+  const cuales =
+    subidas.length === 1 ? "" : resto.length ? ` Estas son las ${vista.length} más duras.` : " De la más dura a la más suave.";
+  return `<div class="bloque-lateral subidas-bloque">
+    <h2 class="titulo-panel">Subidas</h2>
+    <p class="subidas-resumen">${total} de más de 500 m, con ${entero(suma)} de los ${entero(
+      r.desnivelPositivo
+    )} m de desnivel.${cuales} Pulsa una para verla en el mapa y en el perfil.</p>
+    <ol class="subidas">${vista.map(fila).join("")}</ol>
+    ${
+      resto.length
+        ? `<details class="subidas-resto">
+      <summary>${resto.length === 1 ? "Ver la otra subida" : `Ver las otras ${resto.length}`}</summary>
+      <ol class="subidas" start="${vista.length + 1}">${resto.map((x, i) => fila(x, i + vista.length)).join("")}</ol>
+    </details>`
+        : ""
+    }
+  </div>`;
 }
 
 export function paginaRuta({ base, r, otras, ver = "" }) {
@@ -685,7 +701,6 @@ export function paginaRuta({ base, r, otras, ver = "" }) {
       : ""
   }
 
-  ${panelSubidas(r)}
 
   ${
     r.descripcionHtml
@@ -693,7 +708,8 @@ export function paginaRuta({ base, r, otras, ver = "" }) {
       : ""
   }
 
-  <section class="panel c5">
+  <section class="panel c5 columna-lateral">
+    ${bloqueSubidas(r)}
     ${
       r.puntos && r.puntos.length
         ? `<h2 class="titulo-panel">Paradas</h2>

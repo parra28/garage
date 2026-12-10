@@ -179,10 +179,12 @@ tiempo estimado · las subidas de la ruta.
 **Subidas.** Cuentan los tramos que ganan al menos 40 m, miden al menos
 500 m y van al 3 % de media o más. Un descanso o una bajada corta no parte
 una subida en dos mientras no se pierda más de un 10 % de lo subido (entre
-10 y 40 m). Las puntas llanas se recortan. La ficha las lista con su
-kilómetro, longitud, desnivel y pendiente media y máxima, marca la más dura
-(desnivel por pendiente media) y, al pulsar una, la pinta en el mapa y en el
-perfil. Las rutas llanas dicen que no tienen ninguna.
+10 y 40 m). Las puntas llanas se recortan. La ficha las pone en la columna
+lateral, encima de las paradas, ordenadas de la más dura a la más suave
+(dureza = desnivel por pendiente media): se ven las cinco primeras y el resto
+queda en un desplegable. Cada una lleva su kilómetro, longitud, desnivel y
+pendiente media y máxima y, al pulsarla, se pinta en el mapa y en el perfil.
+Las rutas llanas dicen que no tienen ninguna.
 
 La ficha muestra cinco cifras: distancia, desnivel positivo, tiempo en
 movimiento, tiempo total y tipo de recorrido. El resto de datos calculados

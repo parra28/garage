@@ -319,45 +319,46 @@ main { padding: 0 0 48px; }
 .parada-texto { font-size: 0.94rem; color: var(--apagado); }
 .parada-texto b { color: var(--tinta); }
 
-/* subidas detectadas: una fila por subida, se pulsa para verla */
-.subidas-cabeza { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin-bottom: 6px; }
-.subidas-cabeza .titulo-panel { margin-bottom: 0; }
-.subidas-resumen, .subidas-nada { margin: 0; font-size: 0.9rem; color: var(--apagado); }
+/* subidas detectadas: en la columna lateral, de la mas dura a la mas suave */
+.bloque-lateral + .titulo-panel, .bloque-lateral + .practicos { margin-top: 26px; }
+.subidas-resumen, .subidas-nada { margin: 0 0 6px; font-size: 0.88rem; color: var(--apagado); }
 .subidas { list-style: none; margin: 0; padding: 0; }
 .subida {
-  display: grid; grid-template-columns: 34px minmax(150px, 1fr) auto; align-items: center; gap: 4px 14px;
-  width: 100%; padding: 12px 8px; border: 0; border-top: 1px solid var(--linea); border-radius: 0;
+  display: grid; grid-template-columns: 30px 1fr; align-items: start; gap: 3px 12px;
+  width: 100%; padding: 11px 4px; border: 0; border-top: 1px solid var(--linea); border-radius: 0;
   background: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
 }
 .subidas li:first-child .subida { border-top: 0; }
 @media (hover: hover) { .subida:hover { background: var(--panel-2); } }
 .subida-num {
-  grid-row: span 2; align-self: start; display: grid; place-items: center;
-  width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--tinta);
-  font-weight: 700; font-size: 0.86rem; font-variant-numeric: tabular-nums;
+  grid-row: span 3; display: grid; place-items: center;
+  width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--tinta);
+  font-weight: 700; font-size: 0.82rem; font-variant-numeric: tabular-nums;
 }
 .subida.es-la-dura .subida-num { background: var(--tinta); color: var(--panel); }
 .subida.activa .subida-num { background: var(--chispa); border-color: var(--chispa); color: var(--panel); }
-.subida-donde b { display: block; font-weight: 600; font-variant-numeric: tabular-nums; }
-.subida-donde small { display: block; font-size: 0.82rem; color: var(--apagado); font-variant-numeric: tabular-nums; }
-.subida-donde em { font-style: normal; font-weight: 600; color: var(--tinta); }
+.subida-donde { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+.subida-donde b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.subida-donde small { font-size: 0.8rem; color: var(--apagado); font-variant-numeric: tabular-nums; }
 .subida-cifras {
-  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 18px;
-  font-size: 0.9rem; color: var(--apagado); font-variant-numeric: tabular-nums; white-space: nowrap;
+  display: flex; flex-wrap: wrap; gap: 0 14px;
+  font-size: 0.86rem; color: var(--apagado); font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .subida-cifras b { color: var(--tinta); font-weight: 600; }
-.subida-barra { grid-column: 2 / -1; height: 5px; background: var(--panel-2); border-radius: 3px; overflow: hidden; }
-.subida-barra i { display: block; height: 100%; border-radius: 3px; }
+.subida-barra { margin-top: 4px; height: 4px; background: var(--panel-2); border-radius: 2px; overflow: hidden; }
+.subida-barra i { display: block; height: 100%; border-radius: 2px; }
 .subida-barra .pend-1 { background: #a3a7aa; }
 .subida-barra .pend-2 { background: #5f6468; }
 .subida-barra .pend-3 { background: var(--tinta); }
 .subida.activa .subida-barra i { background: var(--chispa); }
+.subidas-resto { border-top: 1px solid var(--linea); }
+.subidas-resto summary {
+  padding: 11px 4px; cursor: pointer; font-size: 0.9rem; font-weight: 600;
+  list-style-position: inside;
+}
+.subidas-resto[open] summary { border-bottom: 1px solid var(--linea); }
 .perfil-subida { fill: var(--chispa); fill-opacity: 0.22; stroke: var(--chispa); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .perfil-subida[hidden] { display: none; }
-@media (max-width: 620px) {
-  .subida { grid-template-columns: 34px 1fr; padding: 12px 4px; }
-  .subida-cifras { grid-column: 2; justify-content: flex-start; gap: 2px 14px; font-size: 0.86rem; }
-}
 
 .practicos { display: grid; gap: 14px; margin: 0; }
 .practicos dt { font-size: 0.8rem; color: var(--apagado); }
