@@ -43,7 +43,7 @@ function pasoAltitud(rango) {
  * se parte en tramos por pendiente, que es lo que de verdad dice como es una
  * ruta, y lleva lineas de altitud y la regla de kilometros.
  */
-function silueta(perfil, { puntos = [], hero = false, clase = "" } = {}) {
+function silueta(perfil, { puntos = [], subidas = [], hero = false, clase = "" } = {}) {
   const W = 1000;
   const H = 240;
   const validos = perfil.filter((p) => p[1] !== null && p[1] !== undefined);
@@ -143,6 +143,33 @@ function silueta(perfil, { puntos = [], hero = false, clase = "" } = {}) {
     .map((k) => `<span class="marca-km" style="left:${(((k * 1000) / dTotal) * 100).toFixed(3)}%"><i></i><b>${entero(k)}</b></span>`)
     .join("");
 
+  // Franja de subidas bajo el perfil: cada subida, con su numero, en su
+  // tramo de kilometros. Si dos numeros caen muy juntos, el segundo baja una
+  // fila para que no se pisen.
+  let filasFranja = 0;
+  const FILAS = 3;
+  const ultimoCentro = Array(FILAS).fill(-Infinity);
+  const durezas = subidas.map((x) => x.desnivel * x.media);
+  const iDura = subidas.length > 1 ? durezas.indexOf(Math.max(...durezas)) : -1;
+  const franja = subidas
+    .map((x, i) => {
+      const izq = (x.inicio / dTotal) * 100;
+      const ancho = Math.max(0.4, ((x.fin - x.inicio) / dTotal) * 100);
+      const centro = izq + ancho / 2;
+      // la primera fila libre; si no hay ninguna, la que tenga el numero mas lejos
+      let fila = ultimoCentro.findIndex((c) => centro - c >= 5.5);
+      if (fila < 0) fila = ultimoCentro.indexOf(Math.min(...ultimoCentro));
+      ultimoCentro[fila] = centro;
+      filasFranja = Math.max(filasFranja, fila + 1);
+      return `<button type="button" class="subida-tramo fila-${fila}${i === iDura ? " es-la-dura" : ""}" data-inicio="${Math.round(x.inicio)}" data-fin="${Math.round(x.fin)}"
+        style="left:${izq.toFixed(3)}%;width:${ancho.toFixed(3)}%"
+        aria-label="Subida ${i + 1}: km ${decimal(x.inicio / 1000)} a ${decimal(x.fin / 1000)}, +${entero(x.desnivel)} m al ${decimal(x.media)} %. Ver en el mapa"
+        title="Subida ${i + 1} · km ${decimal(x.inicio / 1000)} → ${decimal(x.fin / 1000)} · +${entero(x.desnivel)} m · ${decimal(x.media)} %"><i class="pend-${banda(
+        x.media
+      )}"></i><b>${i + 1}</b></button>`;
+    })
+    .join("");
+
   return `<div class="perfil-caja">
   <div class="hero-etiquetas">${etiquetas}</div>
   <div class="perfil-lienzo">
@@ -158,6 +185,7 @@ function silueta(perfil, { puntos = [], hero = false, clase = "" } = {}) {
     </svg>
     <div class="eje-alt" aria-hidden="true">${etiquetasAlt}</div>
   </div>
+  ${subidas.length ? `<div class="hero-subidas filas-${filasFranja}" aria-label="Subidas de la ruta">${franja}</div>` : ""}
   <div class="hero-regla">${regla}</div>
   <div class="perfil-leyenda" aria-hidden="true">
     <span><i class="pend-1"></i>Menos del 4 %</span>
@@ -580,10 +608,10 @@ export function paginaIndice({ base, rutas, zonas, ver = "" }) {
 
 /**
  * Las subidas de la ruta, detectadas en el build (ver detectarSubidas en
- * gpx.mjs), ordenadas de la más dura a la menos dura. Se ven las cinco
- * primeras y el resto queda en un desplegable. Cada fila se pulsa para ver
- * el tramo en el mapa y en el perfil. Va en la columna lateral, encima de
- * las paradas.
+ * gpx.mjs), en el orden en que aparecen y numeradas igual que en la franja
+ * del perfil. Se ven las cinco más duras y el resto queda en un desplegable,
+ * también en orden de ruta. Cada fila se pulsa para ver el tramo en el mapa
+ * y en el perfil. Va en la columna lateral, encima de las paradas.
  */
 const SUBIDAS_A_LA_VISTA = 5;
 
@@ -598,16 +626,22 @@ function bloqueSubidas(r) {
   }
   // dureza: desnivel por pendiente media, premia lo largo y lo empinado
   const dureza = (x) => x.desnivel * x.media;
-  const orden = [...subidas].sort((a, b) => dureza(b) - dureza(a));
-  const mayor = Math.max(...subidas.map(dureza));
-  const fila = (x, i) => `<li><button type="button" class="subida${i === 0 && orden.length > 1 ? " es-la-dura" : ""}" data-inicio="${Math.round(x.inicio)}" data-fin="${Math.round(
-    x.fin
-  )}"
-        aria-label="Subida ${i + 1} en dureza: del km ${decimal(x.inicio / 1000)} al ${decimal(x.fin / 1000)}, ${km(x.largo)} kilómetros, ${entero(
+  const numeradas = subidas.map((x, i) => ({ ...x, n: i + 1 })); // ya vienen en orden de ruta
+  const porDureza = [...numeradas].sort((a, b) => dureza(b) - dureza(a));
+  const laDura = numeradas.length > 1 ? porDureza[0] : null;
+  const elegidas = new Set(porDureza.slice(0, SUBIDAS_A_LA_VISTA).map((x) => x.n));
+  const vista = numeradas.filter((x) => elegidas.has(x.n));
+  const resto = numeradas.filter((x) => !elegidas.has(x.n));
+  const mayor = Math.max(...numeradas.map(dureza));
+
+  const fila = (x) => `<li><button type="button" class="subida${x === laDura ? " es-la-dura" : ""}" data-inicio="${Math.round(x.inicio)}" data-fin="${Math.round(x.fin)}"
+        aria-label="Subida ${x.n}: del km ${decimal(x.inicio / 1000)} al ${decimal(x.fin / 1000)}, ${km(x.largo)} kilómetros, ${entero(
     x.desnivel
-  )} metros de desnivel al ${decimal(x.media)} por ciento. Ver en el mapa">
-        <span class="subida-num">${i + 1}</span>
-        <span class="subida-donde"><b>km ${decimal(x.inicio / 1000)} → ${decimal(x.fin / 1000)}</b><small>de ${entero(x.altInicio)} a ${entero(x.altFin)} m</small></span>
+  )} metros de desnivel al ${decimal(x.media)} por ciento${x === laDura ? ", la más dura" : ""}. Ver en el mapa">
+        <span class="subida-num">${x.n}</span>
+        <span class="subida-donde"><b>km ${decimal(x.inicio / 1000)} → ${decimal(x.fin / 1000)}</b><small>de ${entero(x.altInicio)} a ${entero(x.altFin)} m${
+    x === laDura ? ` · <em>la más dura</em>` : ""
+  }</small></span>
         <span class="subida-cifras">
           <span><b>${km(x.largo)}</b> km</span>
           <span><b>+${entero(x.desnivel)}</b> m</span>
@@ -616,23 +650,21 @@ function bloqueSubidas(r) {
         </span>
         <span class="subida-barra"><i class="pend-${banda(x.media)}" style="width:${((dureza(x) / mayor) * 100).toFixed(1)}%"></i></span>
       </button></li>`;
-  const vista = orden.slice(0, SUBIDAS_A_LA_VISTA);
-  const resto = orden.slice(SUBIDAS_A_LA_VISTA);
+
   const suma = subidas.reduce((a, x) => a + x.desnivel, 0);
   const total = subidas.length === 1 ? "Una subida" : `${subidas.length} subidas`;
-  const cuales =
-    subidas.length === 1 ? "" : resto.length ? ` Estas son las ${vista.length} más duras.` : " De la más dura a la más suave.";
+  const cuales = resto.length ? ` Aquí, las ${vista.length} más duras, en orden de ruta.` : subidas.length > 1 ? " En orden de ruta." : "";
   return `<div class="bloque-lateral subidas-bloque">
     <h2 class="titulo-panel">Subidas</h2>
     <p class="subidas-resumen">${total} de más de 500 m, con ${entero(suma)} de los ${entero(
       r.desnivelPositivo
-    )} m de desnivel.${cuales} Pulsa una para verla en el mapa y en el perfil.</p>
+    )} m de desnivel.${cuales} Pulsa una, aquí o en el perfil, para verla en el mapa.</p>
     <ol class="subidas">${vista.map(fila).join("")}</ol>
     ${
       resto.length
         ? `<details class="subidas-resto">
       <summary>${resto.length === 1 ? "Ver la otra subida" : `Ver las otras ${resto.length}`}</summary>
-      <ol class="subidas" start="${vista.length + 1}">${resto.map((x, i) => fila(x, i + vista.length)).join("")}</ol>
+      <ol class="subidas">${resto.map(fila).join("")}</ol>
     </details>`
         : ""
     }
@@ -697,7 +729,7 @@ export function paginaRuta({ base, r, otras, ver = "" }) {
 
   ${
     r.conAltitud
-      ? `<section class="panel ajustado c12">${silueta(r.perfil, { puntos: r.puntos || [], hero: true })}</section>`
+      ? `<section class="panel ajustado c12">${silueta(r.perfil, { puntos: r.puntos || [], subidas: r.subidas || [], hero: true })}</section>`
       : ""
   }
 

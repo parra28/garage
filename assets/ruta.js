@@ -252,30 +252,42 @@
   svg.addEventListener("blur", ocultar);
 
   // --------------------------------------------------------------- subidas
-  // pulsar una subida pinta su tramo en el mapa y en el perfil, y encuadra
-  // el mapa en ella; pulsarla otra vez la quita y vuelve a la ruta entera
+  // Una subida se pulsa en la lista o en la franja bajo el perfil: las dos se
+  // marcan a la vez, el tramo se pinta en el perfil y en el mapa, y el mapa
+  // se encuadra en ella. Pulsarla otra vez la quita y vuelve a la ruta entera.
   var marcoSubida = document.getElementById("perfil-subida");
   var capaSubida = null;
-  var filaActiva = null;
+  var claveActiva = null;
+  var mandos = Array.prototype.slice.call(document.querySelectorAll(".subida[data-inicio], .subida-tramo[data-inicio]"));
+  function clave(el) { return el.dataset.inicio + "-" + el.dataset.fin; }
+
+  function marcar(k) {
+    mandos.forEach(function (el) {
+      var si = k !== null && clave(el) === k;
+      el.classList.toggle("activa", si);
+      el.setAttribute("aria-pressed", si ? "true" : "false");
+    });
+  }
 
   function quitarSubida() {
     if (marcoSubida) marcoSubida.setAttribute("hidden", "");
     if (mapa && capaSubida) { mapa.removeLayer(capaSubida); capaSubida = null; }
-    if (filaActiva) { filaActiva.classList.remove("activa"); filaActiva.setAttribute("aria-pressed", "false"); filaActiva = null; }
+    claveActiva = null;
+    marcar(null);
   }
 
-  function verSubida(fila) {
-    var ini = parseFloat(fila.dataset.inicio);
-    var fin = parseFloat(fila.dataset.fin);
-    if (filaActiva === fila) {
+  function verSubida(el) {
+    var k = clave(el);
+    if (claveActiva === k) {
       quitarSubida();
       if (mapa && linea) mapa.fitBounds(linea.getBounds(), { padding: [20, 20] });
       return;
     }
     quitarSubida();
-    filaActiva = fila;
-    fila.classList.add("activa");
-    fila.setAttribute("aria-pressed", "true");
+    claveActiva = k;
+    marcar(k);
+    var ini = parseFloat(el.dataset.inicio);
+    var fin = parseFloat(el.dataset.fin);
 
     if (marcoSubida) {
       marcoSubida.setAttribute("x", X(ini));
@@ -285,11 +297,11 @@
 
     if (!mapa) return;
     var tramo = [];
-    for (var i = 0; i < perfil.length; i++) {
-      if (perfil[i][0] >= ini && perfil[i][0] <= fin) tramo.push([perfil[i][3], perfil[i][4]]);
-    }
     var a = puntoEnKm(ini), b = puntoEnKm(fin);
-    if (a) tramo.unshift([a[3], a[4]]);
+    if (a) tramo.push([a[3], a[4]]);
+    for (var i = 0; i < perfil.length; i++) {
+      if (perfil[i][0] > ini && perfil[i][0] < fin) tramo.push([perfil[i][3], perfil[i][4]]);
+    }
     if (b) tramo.push([b[3], b[4]]);
     if (tramo.length < 2) return;
     var estilos = getComputedStyle(document.documentElement);
@@ -306,10 +318,36 @@
     mapa.fitBounds(L.latLngBounds(tramo), { padding: [40, 40], maxZoom: 15 });
   }
 
-  Array.prototype.forEach.call(document.querySelectorAll(".subida[data-inicio]"), function (fila) {
-    fila.setAttribute("aria-pressed", "false");
-    fila.addEventListener("click", function () { verSubida(fila); });
+  mandos.forEach(function (el) {
+    el.setAttribute("aria-pressed", "false");
+    el.addEventListener("click", function () { verSubida(el); });
   });
+
+  // Los numeros de la franja se escalonan en filas solo cuando de verdad no
+  // caben uno al lado del otro: depende del ancho de la pantalla, asi que se
+  // recolocan al cargar y al cambiar de tamaño.
+  var franja = document.querySelector(".hero-subidas");
+  function colocarFranja() {
+    if (!franja || !franja.clientWidth) return;
+    var tramos = franja.querySelectorAll(".subida-tramo");
+    var ultimo = [-Infinity, -Infinity, -Infinity];
+    var usadas = 1;
+    for (var i = 0; i < tramos.length; i++) {
+      var t = tramos[i];
+      var centro = t.offsetLeft + t.offsetWidth / 2;
+      var fila = -1;
+      for (var f = 0; f < ultimo.length; f++) if (centro - ultimo[f] >= 26) { fila = f; break; }
+      if (fila < 0) fila = ultimo.indexOf(Math.min.apply(null, ultimo));
+      ultimo[fila] = centro;
+      if (fila + 1 > usadas) usadas = fila + 1;
+      t.classList.remove("fila-0", "fila-1", "fila-2");
+      t.classList.add("fila-" + fila);
+    }
+    franja.classList.remove("filas-1", "filas-2", "filas-3");
+    franja.classList.add("filas-" + usadas);
+  }
+  colocarFranja();
+  window.addEventListener("resize", colocarFranja);
 
   montarMapa();
 })();

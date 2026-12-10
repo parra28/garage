@@ -357,6 +357,43 @@ main { padding: 0 0 48px; }
   list-style-position: inside;
 }
 .subidas-resto[open] summary { border-bottom: 1px solid var(--linea); }
+/* la franja de subidas bajo el perfil, alineada con la regla de km */
+.hero-subidas { position: relative; height: 28px; margin-top: 6px; }
+.hero-subidas.filas-2 { height: 52px; }
+.hero-subidas.filas-3 { height: 76px; }
+.subida-tramo {
+  position: absolute; top: 0; height: 26px; padding: 0; border: 0; background: none;
+  cursor: pointer; font: inherit; color: var(--tinta);
+}
+.hero-subidas.filas-2 .subida-tramo { height: 50px; }
+.hero-subidas.filas-3 .subida-tramo { height: 74px; }
+.subida-tramo.fila-1 b { top: 31px; }
+.subida-tramo.fila-2 b { top: 55px; }
+.subida-tramo.fila-1 b::before, .subida-tramo.fila-2 b::before {
+  content: ""; position: absolute; left: 50%; bottom: 100%; height: 25px;
+  border-left: 1px solid var(--apagado); opacity: 0.5;
+}
+.subida-tramo.fila-2 b::before { height: 49px; }
+.subida-tramo i { position: absolute; left: 0; right: 0; top: 0; height: 4px; border-radius: 2px; background: #a3a7aa; }
+.subida-tramo i.pend-2 { background: #5f6468; }
+.subida-tramo i.pend-3 { background: var(--tinta); }
+.subida-tramo b {
+  position: absolute; left: 50%; top: 7px; transform: translateX(-50%);
+  min-width: 19px; height: 19px; padding: 0 4px; border-radius: 10px;
+  background: var(--panel); border: 1.5px solid var(--tinta);
+  font-size: 0.7rem; font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums;
+}
+.subida-tramo.es-la-dura b { background: var(--tinta); color: var(--panel); }
+.subida-tramo.activa i { background: var(--chispa); }
+.subida-tramo.activa b { background: var(--chispa); border-color: var(--chispa); color: var(--panel); }
+@media (hover: hover) { .subida-tramo:hover b { box-shadow: 0 0 0 3px var(--panel-2); } }
+@media (max-width: 620px) {
+  .subida-tramo b { min-width: 16px; height: 16px; line-height: 13px; font-size: 0.62rem; padding: 0 3px; top: 7px; }
+  .subida-tramo.fila-1 b { top: 30px; }
+  .subida-tramo.fila-2 b { top: 53px; }
+  .subida-tramo.fila-1 b::before { height: 24px; }
+  .subida-tramo.fila-2 b::before { height: 47px; }
+}
 .perfil-subida { fill: var(--chispa); fill-opacity: 0.22; stroke: var(--chispa); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .perfil-subida[hidden] { display: none; }
 
