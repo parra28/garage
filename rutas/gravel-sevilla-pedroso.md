@@ -27,7 +27,7 @@ cortada del Viar → Palmilla → Azulaque → El Pedroso.**
 ## Cómo es la ruta
 
 **103,7 kilómetros y 1.906 metros de desnivel**, de los 8 metros de altitud de
-la vega a los **548 del Cerro el Calvario**. Es la ruta más dura de todas las
+la vega a los **556 del Cerro el Calvario**. Es la ruta más dura de todas las
 de gravel que hay aquí después de las dos de la Cuenca Minera, y encima con las
 alforjas puestas.
 
@@ -37,8 +37,9 @@ El día se parte en dos mitades que no se parecen en nada:
   entre La Algaba y Torre la Reina, sin pasar de los 20 metros de altitud.
 - **Km 17 a 61: subir sin parar.** De ahí al Calvario se suben más de 500
   metros en tres escalones largos y tendidos (2,4%, 2,5%, 5,0%), con el
-  **Cerro el Calvario** como remate: **2,5 kilómetros al 5,3%** hasta el punto
-  más alto del día.
+  **Cerro el Calvario** como remate: **3,5 kilómetros al 4,7%** hasta el punto
+  más alto del día. Ahí, en el km 60,6, está también la rampa más empinada
+  de toda la ruta: un **24,5%**.
 - **Km 62,1: Almadén de la Plata.** Veinte minutos de desayuno, después de
   bajar al pueblo casi 100 metros al 9%.
 
@@ -48,9 +49,9 @@ Lo serio viene después. Entre el km 71,5 y el 77,6 se bajan **312 metros** en
 dos tramos hasta el fondo del valle del Viar, a 119 metros de altitud: el punto
 más bajo desde que se salió de la vega.
 
-Y de ahí, sin tregua, **la subida más dura del día: 3,1 kilómetros al 8,7% para
-ganar 268 metros** saliendo del río. La rampa máxima de los 103 kilómetros es
-un **24,5%**, y está por aquí.
+Y de ahí, sin tregua, **la subida más dura del día: 6,3 kilómetros al 5,8% para
+ganar 367 metros** saliendo del río, con los tres primeros, los peores, al
+8,7%.
 
 Lo que queda hasta El Pedroso —Palmilla, Azulaque— ya es sierra ondulada en los
 400 metros de altitud. En total, **4 horas y 46 minutos de movimiento a 21,7

@@ -28,11 +28,11 @@ pecuaria, con la dehesa a los dos lados y bastantes fincas de coto privado.
 ## Dónde está lo duro
 
 Solo hay dos subidas que pasen de los cien metros, y la grande está casi al
-final: **5,1 kilómetros al 4% de media desde el km 67**, 207 metros de subida
+final: **5,1 kilómetros al 4,1% de media desde el km 67**, 209 metros de subida
 continua desde el fondo del valle hasta Cazalla de la Sierra. Llega con setenta
 kilómetros en las piernas, que es lo que la hace contar.
 
-La otra aparece mucho antes, en el km 25,6: 2,2 kilómetros al 5,5%. El resto
+La otra aparece mucho antes, en el km 25,6: 2,9 kilómetros al 4,9%. El resto
 son repechos cortos y falsos llanos encadenados. Las rampas máximas rozan el
 14%, tanto subiendo como bajando.
 

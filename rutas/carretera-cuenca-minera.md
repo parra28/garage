@@ -28,12 +28,12 @@ Las rampas máximas rozan el 15%, y las bajadas son del mismo orden.
 ## Dónde está lo duro
 
 La subida seria llega **justo después del desayuno**: desde el km 47,5, tres
-kilómetros largos al 7,4% de media que suman 240 metros de un tirón. Es la
+kilómetros largos al 7,6% de media que suman 242 metros de un tirón. Es la
 subida más importante de la ruta y pilla con el café recién tomado.
 
-Antes hay un primer aviso en el km 39,7, corto pero al mismo porcentaje. Y
-después quedan dos repechos que se hacen notar: 2,5 kilómetros al 6,2% desde
-el km 56, y otro más corto a partir del km 75,4.
+Antes hay un primer aviso en el km 39,7: 4,5 kilómetros tendidos al 3,2%. Y
+después quedan dos repechos que se hacen notar: 2,5 kilómetros al 6,4% desde
+el km 56, y otro más corto a partir del km 75,5.
 
 A partir del km 77 ya no hay ninguna subida de más de ochenta metros: la
 vuelta hacia Aznalcóllar es rodadora.

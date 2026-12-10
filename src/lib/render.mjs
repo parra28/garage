@@ -151,6 +151,7 @@ function silueta(perfil, { puntos = [], hero = false, clase = "" } = {}) {
       data-dtotal="${dTotal}" data-base="${base.toFixed(2)}" data-alto="${alto.toFixed(2)}" data-h="${H}" data-w="${W}">
       <g class="rejilla-alt">${lineasAlt}</g>
       ${relleno}
+      <rect id="perfil-subida" class="perfil-subida" x="0" y="0" width="0" height="${H}" hidden/>
       <g class="cortes">${cortes}</g>
       <line id="perfil-cruz" class="perfil-cruz" x1="0" y1="0" x2="0" y2="${H}" hidden/>
       <circle id="perfil-punto" class="perfil-punto" r="5" hidden/>
@@ -575,6 +576,53 @@ export function paginaIndice({ base, rutas, zonas, ver = "" }) {
 
 // ------------------------------------------------------------ ficha ruta
 
+// --------------------------------------------------------------- subidas
+
+/**
+ * Las subidas de la ruta, detectadas en el build (ver detectarSubidas en
+ * gpx.mjs). Cada fila se pulsa para ver el tramo en el mapa y en el perfil.
+ */
+function panelSubidas(r) {
+  const subidas = r.subidas || [];
+  if (!r.conAltitud) return "";
+  if (subidas.length === 0) {
+    return `<section class="panel c12 subidas-panel">
+    <h2 class="titulo-panel">Subidas</h2>
+    <p class="subidas-nada">Ninguna. No hay ningún tramo que gane 40 metros o más a una media del 3 % o superior.</p>
+  </section>`;
+  }
+  const dureza = (x) => x.desnivel * x.media;
+  const masDura = subidas.reduce((a, b) => (dureza(b) > dureza(a) ? b : a));
+  const mayor = Math.max(...subidas.map((x) => x.desnivel));
+  const suma = subidas.reduce((a, x) => a + x.desnivel, 0);
+  const filas = subidas
+    .map((x, i) => {
+      const dura = x === masDura && subidas.length > 1;
+      return `<li><button type="button" class="subida${dura ? " es-la-dura" : ""}" data-inicio="${Math.round(x.inicio)}" data-fin="${Math.round(x.fin)}"
+        aria-label="Subida ${i + 1}: del km ${decimal(x.inicio / 1000)} al ${decimal(x.fin / 1000)}, ${km(x.largo)} kilómetros, ${entero(x.desnivel)} metros de desnivel al ${decimal(x.media)} por ciento. Ver en el mapa">
+        <span class="subida-num">${i + 1}</span>
+        <span class="subida-donde"><b>km ${decimal(x.inicio / 1000)} → ${decimal(x.fin / 1000)}</b><small>de ${entero(x.altInicio)} a ${entero(x.altFin)} m${dura ? ` · <em>la más dura</em>` : ""}</small></span>
+        <span class="subida-cifras">
+          <span><b>${km(x.largo)}</b> km</span>
+          <span><b>+${entero(x.desnivel)}</b> m</span>
+          <span><b>${decimal(x.media)}</b> % media</span>
+          <span>máx <b>${decimal(x.maxima)}</b> %</span>
+        </span>
+        <span class="subida-barra"><i class="pend-${banda(x.media)}" style="width:${((x.desnivel / mayor) * 100).toFixed(1)}%"></i></span>
+      </button></li>`;
+    })
+    .join("");
+  return `<section class="panel c12 subidas-panel">
+    <div class="subidas-cabeza">
+      <h2 class="titulo-panel">Subidas</h2>
+      <p class="subidas-resumen">${subidas.length === 1 ? "Una subida" : `${subidas.length} subidas`} con ${entero(suma)} m de los ${entero(
+        r.desnivelPositivo
+      )} m de desnivel de la ruta. Pulsa una para verla en el mapa y en el perfil.</p>
+    </div>
+    <ol class="subidas">${filas}</ol>
+  </section>`;
+}
+
 export function paginaRuta({ base, r, otras, ver = "" }) {
   const v = ver ? `?v=${ver}` : "";
   const videos = (r.videos || []).map(analizarVideo).filter(Boolean);
@@ -636,6 +684,8 @@ export function paginaRuta({ base, r, otras, ver = "" }) {
       ? `<section class="panel ajustado c12">${silueta(r.perfil, { puntos: r.puntos || [], hero: true })}</section>`
       : ""
   }
+
+  ${panelSubidas(r)}
 
   ${
     r.descripcionHtml

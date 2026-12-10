@@ -24,10 +24,10 @@ o 25 de las salidas de gravel. En esta ruta no se rueda, se pelea.
 
 ## Sin calentamiento
 
-No da tregua desde el principio: **a los seiscientos metros de salir arranca
-una subida de 2,8 kilómetros al 10,7% de media**, que gana 299 metros de un
-tirón. Casi una cuarta parte del desnivel total de la ruta, despachada en los
-tres primeros kilómetros.
+No da tregua desde el principio: **nada más salir arranca una subida de 3,5
+kilómetros al 8,8% de media**, que gana 302 metros de un tirón. Casi una cuarta
+parte del desnivel total de la ruta, despachada en los tres primeros kilómetros
+y medio.
 
 A partir de ahí el perfil no deja de romperse. Hay otras cuatro subidas de
 entre 75 y 132 metros repartidas por el recorrido, la mayor desde el km 28,6, y

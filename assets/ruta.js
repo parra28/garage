@@ -251,5 +251,65 @@
   });
   svg.addEventListener("blur", ocultar);
 
+  // --------------------------------------------------------------- subidas
+  // pulsar una subida pinta su tramo en el mapa y en el perfil, y encuadra
+  // el mapa en ella; pulsarla otra vez la quita y vuelve a la ruta entera
+  var marcoSubida = document.getElementById("perfil-subida");
+  var capaSubida = null;
+  var filaActiva = null;
+
+  function quitarSubida() {
+    if (marcoSubida) marcoSubida.setAttribute("hidden", "");
+    if (mapa && capaSubida) { mapa.removeLayer(capaSubida); capaSubida = null; }
+    if (filaActiva) { filaActiva.classList.remove("activa"); filaActiva.setAttribute("aria-pressed", "false"); filaActiva = null; }
+  }
+
+  function verSubida(fila) {
+    var ini = parseFloat(fila.dataset.inicio);
+    var fin = parseFloat(fila.dataset.fin);
+    if (filaActiva === fila) {
+      quitarSubida();
+      if (mapa && linea) mapa.fitBounds(linea.getBounds(), { padding: [20, 20] });
+      return;
+    }
+    quitarSubida();
+    filaActiva = fila;
+    fila.classList.add("activa");
+    fila.setAttribute("aria-pressed", "true");
+
+    if (marcoSubida) {
+      marcoSubida.setAttribute("x", X(ini));
+      marcoSubida.setAttribute("width", Math.max(2, X(fin) - X(ini)));
+      marcoSubida.removeAttribute("hidden");
+    }
+
+    if (!mapa) return;
+    var tramo = [];
+    for (var i = 0; i < perfil.length; i++) {
+      if (perfil[i][0] >= ini && perfil[i][0] <= fin) tramo.push([perfil[i][3], perfil[i][4]]);
+    }
+    var a = puntoEnKm(ini), b = puntoEnKm(fin);
+    if (a) tramo.unshift([a[3], a[4]]);
+    if (b) tramo.push([b[3], b[4]]);
+    if (tramo.length < 2) return;
+    var estilos = getComputedStyle(document.documentElement);
+    var chispa = estilos.getPropertyValue("--chispa").trim() || "#a8460f";
+    var papel = estilos.getPropertyValue("--panel").trim() || "#fdfcf8";
+    capaSubida = L.layerGroup([
+      L.polyline(tramo, { color: papel, weight: 10, opacity: 0.9, lineJoin: "round", interactive: false }),
+      L.polyline(tramo, { color: chispa, weight: 6, lineJoin: "round", lineCap: "round", interactive: false }),
+    ]).addTo(mapa);
+
+    var divMapa = document.getElementById("mapa");
+    var r = divMapa.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight) divMapa.scrollIntoView({ behavior: "smooth", block: "start" });
+    mapa.fitBounds(L.latLngBounds(tramo), { padding: [40, 40], maxZoom: 15 });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".subida[data-inicio]"), function (fila) {
+    fila.setAttribute("aria-pressed", "false");
+    fila.addEventListener("click", function () { verSubida(fila); });
+  });
+
   montarMapa();
 })();

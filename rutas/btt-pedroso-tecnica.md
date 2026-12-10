@@ -30,7 +30,8 @@ Las bajadas son las protagonistas y se nota en el perfil:
 - **Km 17,1:** tres kilómetros seguidos perdiendo 201 metros, la caída más
   larga del día.
 - **Km 40,4:** otros tres kilómetros y medio bajando 125 metros ya de vuelta.
-- Entre medias, la subida seria: **1,7 kilómetros al 8,8% desde el km 23,1**.
+- Entre medias, la subida seria: **3,1 kilómetros al 7,4% desde el km 23,1**,
+  231 metros de desnivel.
 
 La media fue de 17,1 km/h en dos horas y tres cuartos de movimiento. Ni rápida
 ni lenta: la velocidad de ir eligiendo por dónde pasas.

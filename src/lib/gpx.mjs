@@ -393,6 +393,72 @@ ${trkpts}
   return { xml, puntos: reducidos.length };
 }
 
+// ----------------------------------------------------------------- subidas
+
+/**
+ * Busca las subidas de la ruta sobre la altitud suavizada a paso fijo.
+ *
+ * Una subida empieza en un punto bajo y sigue mientras no se pierda, desde
+ * lo más alto alcanzado, más de un 10% de lo subido (entre 10 y 40 m): así
+ * un descansillo o una bajada corta no la parten en dos. Después se le
+ * quitan las puntas llanas y solo cuenta si gana al menos 40 m, mide al
+ * menos 500 m y va al 3% de media o más.
+ *
+ *   alturas: altitud suavizada cada `paso` metros
+ *   pendientes: pendiente (%) de cada muestra, medida en 100 m
+ */
+export function detectarSubidas(alturas, pendientes, paso) {
+  const MIN_DESNIVEL = 40;
+  const MIN_LARGO = 500;
+  const MIN_MEDIA = 3;
+  const n = alturas.length;
+  const subidas = [];
+  // tramos de 200 m para recortar las puntas llanas: menos de un 2% no es subida
+  const k = Math.max(1, Math.round(200 / paso));
+  const llano = 200 * 0.02;
+
+  function cerrar(s, m) {
+    let a = s;
+    let b = m;
+    while (a + k < b && alturas[a + k] - alturas[a] < llano) a++;
+    while (b - k > a && alturas[b] - alturas[b - k] < llano) b--;
+    const desnivel = alturas[b] - alturas[a];
+    const largo = (b - a) * paso;
+    const media = largo > 0 ? (desnivel / largo) * 100 : 0;
+    if (desnivel < MIN_DESNIVEL || largo < MIN_LARGO || media < MIN_MEDIA) return;
+    let maxima = media;
+    for (let i = a; i <= b; i++) if (pendientes[i] > maxima) maxima = pendientes[i];
+    subidas.push({
+      inicio: a * paso,
+      fin: b * paso,
+      largo,
+      desnivel: Math.round(desnivel),
+      altInicio: Math.round(alturas[a]),
+      altFin: Math.round(alturas[b]),
+      media: Math.round(media * 10) / 10,
+      maxima: Math.round(maxima * 10) / 10,
+    });
+  }
+
+  let s = 0; // arranque: el punto mas bajo antes de empezar a subir
+  let m = 0; // lo mas alto alcanzado desde el arranque
+  for (let j = 1; j < n; j++) {
+    if (alturas[j] > alturas[m]) m = j;
+    const ganado = alturas[m] - alturas[s];
+    const tolerancia = Math.min(40, Math.max(10, ganado * 0.1));
+    if (alturas[m] - alturas[j] > tolerancia) {
+      cerrar(s, m);
+      s = j;
+      m = j;
+    } else if (alturas[j] < alturas[s]) {
+      s = j;
+      m = j;
+    }
+  }
+  cerrar(s, m);
+  return subidas;
+}
+
 // ---------------------------------------------------------------- metricas
 
 /**
@@ -449,6 +515,8 @@ export function analizar(points, opciones = {}) {
     const dd = samples[b].d - samples[a].d;
     grades[i] = dd > 0 ? ((smooth[b] - smooth[a]) / dd) * 100 : 0;
   }
+
+  const subidas = conAltitud ? detectarSubidas(smooth, grades, PASO) : [];
 
   const altitudes = conAltitud ? smooth : [];
   const altMax = conAltitud ? Math.max(...altitudes) : null;
@@ -541,6 +609,7 @@ export function analizar(points, opciones = {}) {
     pendienteMedia: distancia > 0 ? Math.round((subida / distancia) * 1000) / 10 : 0,
     desnivelPorKm: Math.round(subida / (distancia / 1000)),
     tipoRecorrido,
+    subidas,
     conAltitud,
     tiempoMovimiento: tMov,
     tiempoTotal: tTotal,
