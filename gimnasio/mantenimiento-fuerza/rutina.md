@@ -9,8 +9,8 @@ ejercicios: 5
 series: 10
 intensidad: 88–90 % 1RM
 fase: Desde el 21 dic, con el volumen en carretera
-material: [barra, prensa, polea, rodillo]
-resumen: Menos volumen y más intensidad: 2 series por ejercicio al 88–90 %. Una sesión semanal basta para no perder lo construido en invierno.
+material: [hack squat, curl femoral, prensa, polea, rodillo]
+resumen: Menos volumen y más intensidad: 2 series por ejercicio al 88–90 %, todo en máquinas guiadas. Una sesión semanal basta para no perder lo construido en invierno.
 ---
 
 ## ⛔ LO MÁS IMPORTANTE — léelo cada sesión
@@ -42,44 +42,44 @@ resumen: Menos volumen y más intensidad: 2 series por ejercicio al 88–90 %. U
 |:-----:|-----|-------|
 | 1 | **Remo** (1ª opción), escaladora, elíptica o bici estática · suave · **ve rotando** | 4 min |
 | 2 | Apertura de cadera 90/90 + band pull-apart | 8/lado + 15 |
-| 3 | **Aproximaciones de sentadilla** | barra vacía × 10 → 60 % × 5 → 80 % × 2 |
+| 3 | **Aproximaciones en el hack squat** | sin discos × 10 → 60 % × 5 → 80 % × 2 |
 
 
-> ❌ **Correr NO vale como calentamiento aquí.** No tienes ni una carrera a pie en el histórico, y trotar es carga excéntrica de impacto que tus gemelos y tu Aquiles no han visto nunca. Además llegarías al rack con el sóleo ya fatigado, justo el músculo que entrenas en el ejercicio de tobillo. El remo calienta más masa muscular que la bici, sube más las pulsaciones y tiene **cero impacto**: esa es la mejora, no correr.
+> ❌ **Correr NO vale como calentamiento aquí.** No tienes ni una carrera a pie en el histórico, y trotar es carga excéntrica de impacto que tus gemelos y tu Aquiles no han visto nunca. Además llegarías al hack squat con el sóleo ya fatigado, justo el músculo que entrenas en el ejercicio de tobillo. El remo calienta más masa muscular que la bici, sube más las pulsaciones y tiene **cero impacto**: esa es la mejora, no correr.
 
 ---
 
 # 🏋️ LA SESIÓN *(≈22 min)*
 
-## C1 · Sentadilla trasera con barra ⭐
+## C1 · Hack squat ⭐
 
-![Sentadilla trasera con barra](videos/fedb-sentadilla-barra.gif)
+![Hack squat](videos/fedb-hack-squat.gif)
 
-*Recordatorio de profundidad — sentadilla a banco:*
+*Si no hay hack squat o está ocupado — sentadilla en multipower:*
 
-![Sentadilla a banco](videos/fedb-sentadilla-barra-2.gif)
+![Sentadilla en multipower](videos/fedb-sentadilla-multipower.gif)
 
 | Series | Reps | Descanso | Intensidad |
 |:------:|:----:|:--------:|:----------:|
 | **2** | **5** | ⏱️ **3 min** | **88–90 % 1RM** · reserva de 1 rep |
 
-Misma técnica que en `r_fuerza_max_inferior`: baja 2–3 s, **sube explosivo**. Con solo dos series, cada una cuenta: no te la juegues con la técnica.
+Misma máquina y mismo ajuste que en `r_fuerza_max_inferior`: espalda pegada al respaldo, baja 2–3 s, **sube explosivo** y vuelve a poner los seguros al acabar. Con solo dos series, cada una cuenta: no te la juegues.
 
 > ⭐ **Es la sesión literal del libro:** *"Para retener (miércoles): los mismos ejercicios a 2 × 5 rep al 90 % 1RM + rodillo abdominal 2 × 15, seguido de 120' en Z2 de rodillo."*
 
-## C2 · Peso muerto rumano
+## C2 · Curl femoral sentado
 
-![Peso muerto rumano](videos/fedb-peso-muerto-rumano.gif)
+![Curl femoral sentado](videos/fedb-curl-femoral-sentado.gif)
 
-*Variante a piernas rígidas:*
+*Si en tu gimnasio la máquina es tumbada:*
 
-![Peso muerto a piernas rígidas](videos/fedb-peso-muerto-rumano-2.gif)
+![Curl femoral tumbado](videos/fedb-curl-femoral-tumbado.gif)
 
 | Series | Reps | Descanso | Intensidad |
 |:------:|:----:|:--------:|:----------:|
-| **2** | **5** | ⏱️ **2–3 min** | **85 % 1RM** |
+| **2** | **6** | ⏱️ **2 min** | Peso con el que harías 8 · reserva de 2 reps |
 
-Bisagra de cadera, espalda neutra, barra pegada a la pierna. En cuanto la lumbar se redondee, serie terminada.
+Mismo ajuste que en `r_fuerza_max_inferior`: eje de la máquina a la altura de tu rodilla, rodillo justo por encima del talón. Tira rápido, aprieta 1 s y vuelve en 2–3 s sin que choquen las placas.
 
 > ⚖️ Mantiene el equilibrio cuádriceps–isquio que el ciclismo destruye por sí solo. Es el ejercicio que más barato te sale conservar.
 
@@ -115,15 +115,15 @@ Codos altos y atrás, escápulas juntas 1 s.
 
 ![Rodillo abdominal](videos/fedb-rodillo-abdominal.gif)
 
-*Si no hay rodillo — rollout con barra, de rodillas:*
+*Si no hay rodillo o te carga la lumbar — crunch en polea alta, de rodillas:*
 
-![Rollout con barra de rodillas](videos/fedb-rodillo-abdominal-2.gif)
+![Crunch en polea](videos/fedb-crunch-polea.gif)
 
 | Series | Reps | Descanso | Intensidad |
 |:------:|:----:|:--------:|:----------:|
 | **2** | **15** | 60 s | Rodillas en el suelo |
 
-> 💡 Tal cual lo prescribe el libro para la sesión de retención. Si no hay rodillo: flexión de cadera en polea 2 × 12.
+> 💡 Tal cual lo prescribe el libro para la sesión de retención. Si no hay rodillo: crunch en polea 2 × 12, encogiendo el tronco con la cadera quieta.
 
 ---
 
@@ -131,8 +131,8 @@ Codos altos y atrás, escápulas juntas 1 s.
 
 | # | Ejercicio | Series × Reps | % 1RM | Descanso |
 |:-:|-----------|:-------------:|:-----:|:--------:|
-| **C1** ⭐ | Sentadilla trasera con barra | 2 × 5 | **88–90 %** | **3 min** |
-| **C2** | Peso muerto rumano | 2 × 5 | 85 % | 2–3 min |
+| **C1** ⭐ | Hack squat (o sentadilla en multipower) | 2 × 5 | **88–90 %** | **3 min** |
+| **C2** | Curl femoral sentado o tumbado | 2 × 6 | reserva 2 | 2 min |
 | **C3** | Prensa 45° a una pierna | 2 × 5/pierna | ~85 % | 2 min |
 | **C4** ⭐ | Face pull con cuerda | 2 × 12 | RPE 7 | 60 s |
 | **C5** | Rodillo abdominal | 2 × 15 | — | 60 s |
@@ -141,4 +141,4 @@ Codos altos y atrás, escápulas juntas 1 s.
 
 ---
 
-*🎞️ Animaciones en la subcarpeta `videos/`, todas de [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (dominio público). Los patrones con barra conviene verlos una vez con un entrenador de sala. Guía de entrenamiento — **no sustituye a tu fisio/traumatólogo**.*
+*🎞️ Animaciones en la subcarpeta `videos/`, todas de [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (dominio público). Pide al monitor de sala que te ajuste cada máquina la primera vez. Guía de entrenamiento — **no sustituye a tu fisio/traumatólogo**.*
