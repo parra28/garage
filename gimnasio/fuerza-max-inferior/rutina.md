@@ -9,8 +9,8 @@ ejercicios: 6
 series: 24
 intensidad: 82–85 % 1RM
 fase: Bloque de invierno · 23 nov – 20 dic
-material: [barra, prensa, mancuernas, rodillo]
-resumen: Sentadilla, peso muerto rumano y trabajo unilateral por encima del 80 % del 1RM. El bloque central del invierno y el que más transferencia tiene al pedaleo.
+material: [hack squat, curl femoral, prensa, multipower, gemelos, polea, rodillo]
+resumen: Hack squat, curl femoral y trabajo unilateral por encima del 80 % del 1RM, todo en máquinas guiadas, sin barra libre ni mancuernas. El bloque central del invierno y el que más transferencia tiene al pedaleo.
 ---
 
 ## ⛔ LO MÁS IMPORTANTE — léelo cada sesión
@@ -20,7 +20,8 @@ resumen: Sentadilla, peso muerto rumano y trabajo unilateral por encima del 80 %
 | 🎯 | **ESTO NO ES LA RUTINA DE HIPERTROFIA.** 4–6 reps al 80–87 % del 1RM. Si haces 8 reps, el peso está mal |
 | ❌ | **NUNCA AL FALLO.** Terminas cada serie con 1–2 reps en reserva. El fallo aquí no suma, resta |
 | ⚡ | **Concéntrica EXPLOSIVA, excéntrica controlada en 2–3 s.** La velocidad de subida es media de la adaptación neuromuscular |
-| 🦴 | **Hombro: ya sin limitaciones.** Barra sobre la espalda permitida. Pero la **primera semana** prueba la posición con barra vacía: si se queja encima de la clavícula → safety bar, hack squat o prensa pesada |
+| 🛠️ | **Todo en máquina: la técnica la pone el recorrido guiado.** Lo que sí depende de ti es **ajustarla antes de cargar**: altura del asiento, almohadillas y topes. La primera vez, pide al monitor de sala que te la deje a tu medida y **apunta los números de cada ajuste** |
+| 🦴 | **Hombro:** en el hack squat las almohadillas apoyan sobre los hombros. La **primera semana** prueba sin discos: si se queja encima de la clavícula → prensa 45° pesada a 5 reps |
 | ⏰ | **48 h mínimo respecto a una sesión de calidad en bici.** Viernes funciona: jueves es umbral y el sábado es tirada Z2 + sweet spot |
 | 🔥 | **Nunca cargues en frío.** Las series de aproximación de A1 no son opcionales |
 | 🍗 | **1,6–2 g proteína/kg/día.** Multiplica por tu peso: a 70 kg son 115–140 g. Sin eso, la fuerza no sube |
@@ -55,7 +56,7 @@ No vas a hacer un máximo real: es innecesario y tiene riesgo. Estima:
 
 **Cómo usarlo la primera sesión:** sube peso hasta encontrar el que mueves **6 reps dejando 1 en reserva**. Ese es tu 85 %. Divídelo entre 0,85 y tienes el 1RM estimado. **Apúntalo.**
 
-> 📊 **Referencia orientativa:** una sentadilla de 1RM ≈ **1,3–1,5 × tu peso corporal** es un nivel sólido para un ciclista de resistencia. Si estás por debajo, aquí hay margen gratis de rendimiento.
+> 📊 **En máquina, compárate solo contigo.** Los kilos del hack squat o de la prensa no se pueden comparar con una sentadilla con barra, ni siquiera entre gimnasios: cada máquina tiene su propio trineo y su propio recorrido. Lo que cuenta es que **tu** número suba semana a semana **en la misma máquina**.
 
 ---
 
@@ -67,52 +68,52 @@ No vas a hacer un máximo real: es innecesario y tiene riesgo. Estima:
 | 2 | Apertura de cadera 90/90 | 8 por lado |
 | 3 | Sentadilla profunda sujetándote a un soporte | 10 reps |
 | 4 | Puente de glúteo | 2 × 12 |
-| 5 | **Aproximaciones de sentadilla** | barra vacía × 10 → 50 % × 5 → 70 % × 3 |
+| 5 | **Aproximaciones en el hack squat** | sin discos × 10 → 50 % × 5 → 70 % × 3 |
 
 
-> ❌ **Correr NO vale como calentamiento aquí.** No tienes ni una carrera a pie en el histórico, y trotar es carga excéntrica de impacto que tus gemelos y tu Aquiles no han visto nunca. Además llegarías al rack con el sóleo ya fatigado, justo el músculo que entrenas en el ejercicio de tobillo. El remo calienta más masa muscular que la bici, sube más las pulsaciones y tiene **cero impacto**: esa es la mejora, no correr.
+> ❌ **Correr NO vale como calentamiento aquí.** No tienes ni una carrera a pie en el histórico, y trotar es carga excéntrica de impacto que tus gemelos y tu Aquiles no han visto nunca. Además llegarías al hack squat con el sóleo ya fatigado, justo el músculo que entrenas en el ejercicio de tobillo. El remo calienta más masa muscular que la bici, sube más las pulsaciones y tiene **cero impacto**: esa es la mejora, no correr.
 
 ---
 
-# 🏋️ BLOQUE 1 · Barra *(≈30 min)*
+# 🏋️ BLOQUE 1 · Máquinas guiadas *(≈30 min)*
 
-## A1 · Sentadilla trasera con barra ⭐ *el ejercicio central del bloque*
+## A1 · Hack squat ⭐ *el ejercicio central del bloque*
 
-![Sentadilla trasera con barra](videos/fedb-sentadilla-barra.gif)
+![Hack squat](videos/fedb-hack-squat.gif)
 
-*Control de profundidad — sentadilla a banco. Úsala las primeras sesiones para calibrar hasta dónde bajar, y luego quita el banco:*
+*Si no hay hack squat o está ocupado — sentadilla en multipower (máquina Smith), con la barra guiada por los raíles:*
 
-![Sentadilla a banco](videos/fedb-sentadilla-barra-2.gif)
+![Sentadilla en multipower](videos/fedb-sentadilla-multipower.gif)
 
 | Series | Reps | Descanso | Intensidad |
 |:------:|:----:|:--------:|:----------:|
 | **5** | **5** | ⏱️ **3 min** | **82–85 % 1RM** · reserva de 1–2 reps |
 
-Barra sobre el trapecio (no sobre el cuello), pies al ancho de hombros, puntas ligeramente fuera. **Baja en 2–3 s** hasta que el muslo pase la paralela si tu movilidad lo permite, y **sube con toda la intención de velocidad que puedas**. Pecho alto, mirada al frente, rodillas siguiendo la línea de los pies.
+Espalda **pegada al respaldo todo el rato** y hombros bajo las almohadillas. Pies en el centro de la plataforma, al ancho de hombros, puntas ligeramente fuera. Suelta los seguros con las asas laterales, **baja en 2–3 s** hasta que la rodilla pase de 90° si tu movilidad lo permite, y **sube con toda la intención de velocidad que puedas** sin bloquear las rodillas arriba. Rodillas siguiendo la línea de los pies. Al terminar la serie, vuelve a poner los seguros antes de salir.
 
-> ⭐ **Es el ejercicio con más transferencia documentada al ciclismo.** El libro lo pone primero en las dos sesiones ejemplo. Los 3 min de descanso son los que permiten que la quinta serie pese igual que la primera: si descansas 90 s, estás haciendo otra cosa.
+> ⭐ **Es una sentadilla con la espalda apoyada.** La sentadilla es el ejercicio con más transferencia documentada al ciclismo —el libro la pone primera en las dos sesiones ejemplo—, y el hack squat conserva el gesto quitándote lo difícil: el equilibrio, la trayectoria de la barra y la postura de la espalda. Los 3 min de descanso son los que permiten que la quinta serie pese igual que la primera: si descansas 90 s, estás haciendo otra cosa.
 >
-> 🔁 **Alternativas si el hombro molesta con la barra:** safety squat bar > hack squat > prensa 45° pesada a 5 reps. En ese orden.
+> 🔁 **En multipower:** pies **un palmo por delante** de la barra, no debajo, para que el culo vaya atrás al bajar. La barra se suelta y se engancha girándola con las muñecas. Pon los topes de seguridad un poco por debajo de tu punto más bajo: si una repetición no sale, la dejas caer sobre ellos.
 
-## A2 · Peso muerto rumano ⭐ *la cadena posterior que el ciclismo no te da*
+## A2 · Curl femoral sentado ⭐ *la cadena posterior que el ciclismo no te da*
 
-![Peso muerto rumano](videos/fedb-peso-muerto-rumano.gif)
+![Curl femoral sentado](videos/fedb-curl-femoral-sentado.gif)
 
-*La misma bisagra con la rodilla casi recta — peso muerto a piernas rígidas. Más tirón de isquio, menos carga tolerable:*
+*Si en tu gimnasio la máquina es tumbada — curl femoral tumbado, mismo trabajo:*
 
-![Peso muerto a piernas rígidas](videos/fedb-peso-muerto-rumano-2.gif)
+![Curl femoral tumbado](videos/fedb-curl-femoral-tumbado.gif)
 
 | Series | Reps | Descanso | Intensidad |
 |:------:|:----:|:--------:|:----------:|
-| **4** | **6** | ⏱️ **2–3 min** | **75–80 % 1RM** · reserva de 2 reps |
+| **4** | **6–8** | ⏱️ **2 min** | Peso con el que harías 9–10 · reserva de 2 reps |
 
-Barra pegada a las piernas, rodillas **ligeramente** flexionadas y fijas. **Bisagra de cadera:** lleva el culo atrás bajando la barra por el muslo hasta notar el tirón en el isquio (a media espinilla suele sobrar). Espalda **neutra todo el rato** — el momento en que se redondea, la serie ha terminado.
+**Ajuste, que es la mitad del ejercicio:** el eje de giro de la máquina a la altura de **tu rodilla**, el rodillo justo **por encima del talón** y la almohadilla de los muslos firme, sin apretar. Tira hacia abajo **rápido y fuerte**, aprieta 1 s abajo y vuelve **en 2–3 s** sin dejar que las placas choquen. Espalda y cadera quietas: si la cadera se despega del asiento, sobra peso.
 
-> ⚖️ **Por qué es imprescindible para ti:** el ciclismo desarrolla cuádriceps y deja el isquio y el glúteo atrás. Ese desequilibrio lo pagan la rodilla y la lumbar. Es el mismo argumento que el curl femoral de tu rutina vieja, pero con 5 veces más carga útil.
+> ⚖️ **Por qué es imprescindible para ti:** el ciclismo desarrolla cuádriceps y deja el isquio atrás. Ese desequilibrio lo pagan la rodilla y la lumbar. El peso muerto rumano carga más, pero pide una técnica de bisagra de cadera que se aprende con alguien al lado; el curl femoral trabaja el mismo músculo **sin que la espalda tenga que hacer nada**. Cuando quieras dar el paso, pide al monitor que te enseñe el rumano con barra.
 
 ---
 
-# 🦵 BLOQUE 2 · Máquinas y unilateral *(≈18 min)*
+# 🦵 BLOQUE 2 · Unilateral *(≈18 min)*
 
 ## A3 · Prensa 45° a UNA pierna ⭐ *unilateral: lo que pide el libro*
 
@@ -130,43 +131,39 @@ Un pie en el centro de la plataforma, el otro apoyado fuera. Baja en 2–3 s has
 
 > 💡 **Multiarticular + unilateral = exactamente lo que prescribe el Cap. XX.** Y replica el gesto real: pedaleas con una pierna a la vez. Además te dice si tienes asimetría, cosa que la bilateral esconde. **Manos en los agarres laterales.**
 
-## A4 · Zancada caminando con mancuernas *(o subida al cajón)*
+## A4 · Zancada en multipower *(o extensión de cuádriceps a una pierna)*
 
-![Zancada caminando con mancuernas](videos/fedb-zancada-mancuernas.gif)
+![Zancada en multipower](videos/fedb-zancada-multipower.gif)
 
-*El desplazamiento, sin peso, para ver el patrón antes de cargarlo:*
+*En la animación los discos tapan las piernas. El gesto de piernas es este, el mismo que sin máquina:*
 
-![Zancada caminando](videos/fedb-zancada-caminando.gif)
+![Zancada sin peso](videos/fedb-zancada-caminando.gif)
 
-*Alternativa — subida al cajón con mancuernas:*
+*Alternativa si el multipower está ocupado — extensión de cuádriceps a una pierna:*
 
-![Subida al cajón](videos/fedb-subida-cajon.gif)
-
-*Con barra, cuando las mancuernas se te queden cortas:*
-
-![Subida al cajón con barra](videos/fedb-subida-cajon-2.gif)
+![Extensión de cuádriceps a una pierna](videos/fedb-extension-cuadriceps-una-pierna.gif)
 
 | Series | Reps | Descanso | Intensidad |
 |:------:|:----:|:--------:|:----------:|
-| **3** | **8 por pierna** | 90 s | Mancuernas · RPE 7, sin fallo |
+| **3** | **8 por pierna** | 90 s | RPE 7, sin fallo |
 
-Zancada larga, rodilla de atrás casi al suelo, torso vertical. Empuja con la pierna de delante para avanzar. **Alternativa equivalente:** subida al cajón (altura de la rodilla) con mancuernas, 8 por pierna — también está en la lista del libro.
+Barra del multipower sobre el trapecio, un pie **un paso largo por delante** y el otro atrás, sobre la punta. **Baja recto** hasta que la rodilla de atrás casi toque el suelo, con el torso vertical, y sube empujando con la pierna de delante. Haz las 8 de una pierna y cambia. **Si quieres más:** el pie de atrás sobre un banco (como en la animación), pero solo cuando la versión con los dos pies en el suelo te salga fácil.
 
-> 💡 Patrón unilateral con componente de equilibrio y estabilidad de pelvis. Es el ejercicio que más se parece a subir de pie en una rampa.
+> 💡 Patrón unilateral, el que más se parece a subir de pie en una rampa. El multipower guía la barra, así que no tienes que equilibrarla: solo bajar y subir. **La extensión de cuádriceps** no es lo mismo —no trabaja el glúteo ni la estabilidad—, pero sirve para no saltarte el trabajo de pierna a pierna si la máquina está ocupada.
 
-## A5 · Dorsiflexión de tobillo en escalón *(o gemelos sentado)*
-
-![Dorsiflexión de tobillo en escalón](videos/fedb-dorsiflexion-escalon.gif)
-
-*Variante en máquina — gemelos sentado:*
+## A5 · Gemelos sentado en máquina *(o dorsiflexión en escalón)*
 
 ![Gemelos sentado](videos/fedb-gemelos-sentado.gif)
+
+*Sin máquina — dorsiflexión de tobillo en escalón:*
+
+![Dorsiflexión de tobillo en escalón](videos/fedb-dorsiflexion-escalon.gif)
 
 | Series | Reps | Descanso | Intensidad |
 |:------:|:----:|:--------:|:----------:|
 | **4** | **8–10** | 60 s | RPE 7–8 |
 
-Puntas en el borde de un escalón, talones colgando. Baja hasta estirar bien el gemelo (2–3 s), sube al máximo y **aprieta 1 s arriba**. Con la máquina de gemelos sentado, igual: la almohadilla carga sobre la rodilla.
+Puntas de los pies en el borde de la plataforma, talones fuera, y la almohadilla sobre los muslos, justo encima de la rodilla. Suelta el seguro, **baja hasta estirar bien el gemelo (2–3 s)**, sube al máximo y **aprieta 1 s arriba**. En el escalón, igual, con tu peso.
 
 > 💡 **La dorsiflexión de tobillo está nombrada explícitamente en el protocolo del libro.** El tobillo transmite toda la fuerza al pedal: si cede, pierdes watts por el camino. El recorrido completo abajo es la mitad del beneficio.
 
@@ -178,9 +175,9 @@ Puntas en el borde de un escalón, talones colgando. Baja hasta estirar bien el 
 
 ![Rodillo abdominal](videos/fedb-rodillo-abdominal.gif)
 
-*Si no hay rodillo en la sala — rollout con barra y discos pequeños, de rodillas:*
+*Si no hay rodillo o te carga la lumbar — crunch en polea alta, de rodillas:*
 
-![Rollout con barra de rodillas](videos/fedb-rodillo-abdominal-2.gif)
+![Crunch en polea](videos/fedb-crunch-polea.gif)
 
 | Series | Reps | Descanso | Intensidad |
 |:------:|:----:|:--------:|:----------:|
@@ -188,9 +185,9 @@ Puntas en el borde de un escalón, talones colgando. Baja hasta estirar bien el 
 
 De rodillas, rodillo bajo los hombros, **lumbar en ligera retroversión**. Rueda hacia delante todo lo que puedas **sin que la cadera se hunda** y vuelve con el abdomen, no con los brazos.
 
-> 💡 **Por qué este y no las planchas:** el Cap. XX es contundente — el trabajo de core en ciclistas **carece de evidencia sólida** y el único estudio disponible no mostró mejoras en ninguna duración de la curva de potencia. El libro mantiene solo el rodillo abdominal, 4 × 15, en sus dos sesiones ejemplo. Los compuestos (A1, A2) ya activan más el tronco que cualquier plancha.
+> 💡 **Por qué este y no las planchas:** el Cap. XX es contundente — el trabajo de core en ciclistas **carece de evidencia sólida** y el único estudio disponible no mostró mejoras en ninguna duración de la curva de potencia. El libro mantiene solo el rodillo abdominal, 4 × 15, en sus dos sesiones ejemplo. Los compuestos ya activan el tronco más que cualquier plancha.
 >
-> 🔁 **Si no hay rodillo:** flexión de cadera en polea o suspendido, 4 × 12 — trabaja el psoas, que el libro nombra como músculo asistente del pedaleo.
+> 🔁 **Crunch en polea (4 × 12):** de rodillas bajo la polea alta, con la cuerda junto a la cara. Encoge el tronco llevando los codos hacia los muslos con la cadera quieta, aprieta 1 s y vuelve despacio. El peso lo mueve el abdomen, no los brazos. Si el rodillo te molesta en la lumbar, quédate con este.
 
 ---
 
@@ -198,12 +195,12 @@ De rodillas, rodillo bajo los hombros, **lumbar en ligera retroversión**. Rueda
 
 | # | Ejercicio | Series × Reps | % 1RM | Descanso |
 |:-:|-----------|:-------------:|:-----:|:--------:|
-| **A1** ⭐ | Sentadilla trasera con barra | 5 × 5 | **82–85 %** | **3 min** |
-| **A2** ⭐ | Peso muerto rumano | 4 × 6 | 75–80 % | 2–3 min |
+| **A1** ⭐ | Hack squat (o sentadilla en multipower) | 5 × 5 | **82–85 %** | **3 min** |
+| **A2** ⭐ | Curl femoral sentado o tumbado | 4 × 6–8 | reserva 2 | 2 min |
 | **A3** ⭐ | Prensa 45° a una pierna | 4 × 6/pierna | ~80 % | 2 min |
-| **A4** | Zancada caminando / subida al cajón | 3 × 8/pierna | RPE 7 | 90 s |
-| **A5** | Dorsiflexión tobillo / gemelos | 4 × 8–10 | RPE 7–8 | 60 s |
-| **A6** | Rodillo abdominal | 4 × 15 | — | 60 s |
+| **A4** | Zancada en multipower / extensión a una pierna | 3 × 8/pierna | RPE 7 | 90 s |
+| **A5** | Gemelos sentado / dorsiflexión en escalón | 4 × 8–10 | RPE 7–8 | 60 s |
+| **A6** | Rodillo abdominal / crunch en polea | 4 × 15 | — | 60 s |
 
 **Total: 6 ejercicios, 24 series, ≈60 min.** Dentro del rango del libro (4–8 ejercicios, 4–6 series).
 
@@ -211,18 +208,18 @@ De rodillas, rodillo bajo los hombros, **lumbar en ligera retroversión**. Rueda
 
 # 🗓️ Progresión del bloque (4 semanas)
 
-| Semana | Fechas | Sentadilla A1 | Nota |
+| Semana | Fechas | Hack squat A1 | Nota |
 |:------:|--------|---------------|------|
 | **S2** | 23–29 nov | 5 × 5 @ **80 %** | Semana de calibración. Encuentra los pesos y **apúntalos** |
 | **S3** | 30 nov–6 dic | 5 × 5 @ **83 %** | +2,5–5 kg si S2 salió limpia |
 | **S4** | 7–13 dic | 5 × 5 @ **85–87 %** | Pico de carga del bloque |
 | **S5** | 14–20 dic | **3 × 4 @ 85 %** | 🔻 **DESCARGA.** Se mantiene la intensidad, se recorta el volumen |
 
-- 📓 **Apunta kilos, series y reps de cada sesión.** Sin registro no hay progresión, solo improvisación
+- 📓 **Apunta kilos, series, reps y el ajuste de cada máquina.** Sin registro no hay progresión, solo improvisación
 - ✅ 5 reps limpias con reserva en todas las series → **+2,5–5 kg**
 - 🛑 Si la quinta serie se cae más de 1 rep respecto a la primera, el peso era excesivo: repite peso la semana siguiente
 - 📅 **Después del 20 dic:** el bloque pasa a `r_mantenimiento_fuerza`, 1 sesión/semana. Las adaptaciones aguantan +6 semanas
 
 ---
 
-*🎞️ Animaciones en la subcarpeta `videos/`, todas de [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (dominio público). Los patrones con barra conviene verlos una vez con un entrenador de sala. Guía de entrenamiento — **no sustituye a tu fisio/traumatólogo**.*
+*🎞️ Animaciones en la subcarpeta `videos/`, todas de [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (dominio público). Pide al monitor de sala que te ajuste cada máquina la primera vez. Guía de entrenamiento — **no sustituye a tu fisio/traumatólogo**.*
