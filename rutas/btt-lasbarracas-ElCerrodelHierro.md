@@ -7,6 +7,7 @@ dificultad: 4
 fecha: 2026-12-07
 parking: El Pedroso
 tags: [mtb, tecnica, trialera, el pedroso, cazalla, sierra norte, las barracas, camino viejo]
+video: https://www.instagram.com/reel/DgxhTtcBEUa/
 ---
 
 ## Un día de MTB por la Sierra Norte
