@@ -62,15 +62,15 @@ Pies bien sujetos con las cintas y la resistencia baja (la palanca del volante e
 2. **Gira las dos rodillas a la vez hacia el otro lado**, sin despegar los pies del suelo, hasta quedar en la Z contraria.
 3. Eso es una repetición. Despacio y sin rebotar: notarás cómo se abre la cadera por delante y por detrás.
 
-## E3 · Band pull-apart con goma
+## E3 · Aperturas invertidas en máquina, muy ligeras
 
-![Band pull-apart](videos/fedb-band-pull-apart.gif)
+![Aperturas invertidas en máquina](videos/fedb-aperturas-invertidas.gif)
 
 | Reps |
 |:----:|
 | **15** |
 
-Brazos estirados delante, a la altura del pecho, con la goma agarrada al ancho de los hombros. **Abre los brazos hacia los lados sin doblar los codos** hasta que la goma toque el pecho, juntando las escápulas, y vuelve despacio. Hombros abajo, lejos de las orejas. Si cuesta mucho, agarra la goma más abierta.
+En la máquina de aperturas (contractor), **sentado mirando al respaldo**, con las asas a la altura de los hombros. Brazos casi estirados, **ábrelos hacia atrás** juntando las escápulas, aguanta 1 s y vuelve despacio. Hombros abajo, lejos de las orejas. **Peso mínimo**: es para despertar la parte de atrás del hombro, no para cansarla.
 
 ## E4 · Aproximaciones en el hack squat
 

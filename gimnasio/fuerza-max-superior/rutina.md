@@ -38,17 +38,17 @@ Los ejercicios que el libro nombra para eso: **face pull, Y y T, extensión dors
 
 # 🔥 CALENTAMIENTO *(6 min)*
 
-## E1 · Band pull-apart con goma
+## E1 · Aperturas invertidas en máquina, muy ligeras
 
-![Band pull-apart](videos/fedb-band-pull-apart.gif)
+![Aperturas invertidas en máquina](videos/fedb-aperturas-invertidas.gif)
 
 | Series | Reps |
 |:------:|:----:|
 | **2** | **15** |
 
-Brazos estirados delante, a la altura del pecho, con la goma agarrada al ancho de los hombros. **Abre los brazos hacia los lados sin doblar los codos** hasta que la goma toque el pecho, juntando las escápulas, y vuelve despacio. Hombros abajo, lejos de las orejas. Si cuesta mucho, agarra la goma más abierta.
+En la máquina de aperturas (contractor), **sentado mirando al respaldo**, con las asas a la altura de los hombros. Brazos casi estirados, **ábrelos hacia atrás** juntando las escápulas, aguanta 1 s y vuelve despacio. Hombros abajo, lejos de las orejas. **Peso mínimo**: es para despertar la parte de atrás del hombro, no para cansarla.
 
-## E2 · Dislocaciones de hombro con goma
+## E2 · Dislocaciones de hombro con toalla
 
 | Series | Reps |
 |:------:|:----:|
@@ -56,7 +56,7 @@ Brazos estirados delante, a la altura del pecho, con la goma agarrada al ancho d
 
 *Este ejercicio no tiene animación en la base de ejercicios que usamos: estos son los pasos.*
 
-1. De pie, agarra la goma (o un palo) con las manos **mucho más abiertas que los hombros**.
+1. De pie, agarra **una toalla por los dos extremos**, tensa, con las manos mucho más abiertas que los hombros. Si hay un palo de madera en la sala de estiramientos, también vale.
 2. Con los brazos estirados, **súbela por delante, pásala por encima de la cabeza y bájala por detrás** hasta la cadera.
 3. Vuelve por el mismo camino. Si tienes que doblar los codos o arquear la espalda para pasarla, abre más las manos. Sin forzar.
 
@@ -72,15 +72,16 @@ Brazos estirados delante, a la altura del pecho, con la goma agarrada al ancho d
 2. Lleva ese codo hacia el brazo de apoyo y, desde ahí, **gira abriéndolo hacia el techo**, siguiéndolo con la mirada.
 3. La cadera no se mueve: el giro sale de la parte alta de la espalda. Haz las 8 de un lado y cambia.
 
-## E4 · Rotación externa con goma, ligera
+## E4 · Rotación externa en polea, ligera
 
-![Rotación externa con goma](videos/fedb-rotacion-externa-goma.gif)
+![Rotación externa en polea](videos/fedb-rotacion-externa-polea.gif)
 
 | Series | Reps |
 |:------:|:----:|
 | **1** | **20 por lado** |
 
-Ata la goma a un poste a la altura del codo y ponte de lado. **Codo pegado al costado y doblado a 90°**; una toalla enrollada entre el codo y el cuerpo ayuda a no despegarlo. Gira el antebrazo hacia fuera, alejando la mano del cuerpo sin mover el codo, y vuelve despacio. Ligera de verdad: son 20 repeticiones sin esfuerzo, para despertar el hombro.
+Pon la polea **a la altura del codo** con el agarre de una mano y colócate de lado, con la polea al lado contrario del brazo que trabaja. **Codo pegado al costado y doblado a 90°**; una toalla enrollada entre el codo y el cuerpo ayuda a no despegarlo. Gira el antebrazo hacia fuera, alejando la mano del cuerpo sin mover el codo, y vuelve despacio. **El peso más bajo de la polea**: son 20 repeticiones sin esfuerzo, para despertar el hombro.
+
 
 ---
 
