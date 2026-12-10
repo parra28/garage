@@ -17,6 +17,9 @@
   --gimnasio: #4f6814;
   --acento: #1c1a18;
   --chispa: #a8460f;
+  --viento-cara: #b3261e;
+  --viento-lateral: #8f8a80;
+  --viento-favor: #2f6f4f;
   --lila: #e7e3ff;
   --salvia: #dfe1bd;
   --melocoton: #fce1d1;
@@ -296,6 +299,62 @@ main { padding: 0 0 48px; }
 }
 .punto-mapa.es-aviso { background: var(--panel); color: var(--tinta); border-color: var(--tinta); }
 .cursor-mapa { width: 14px; height: 14px; border-radius: 50%; background: var(--tinta); border: 3px solid var(--panel); }
+
+/* el viento: panel bajo el mapa de la ruta */
+.viento-panel[hidden] { display: none; }
+.viento-cab { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.viento-cab .titulo-panel { margin-bottom: 0; }
+.viento-ver, .control-viento-ver { font-size: 0.86rem; color: var(--apagado); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.viento-hora { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; margin: 12px 0 10px; }
+.viento-hora label { font-size: 0.86rem; color: var(--apagado); }
+.viento-hora input[type="range"], .control-viento input[type="range"] { width: 100%; accent-color: var(--tinta); margin: 0; }
+.viento-hora output { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 9.5em; text-align: right; }
+.viento-resumen { margin: 0 0 10px; }
+.viento-panel.sin-datos .viento-hora, .viento-panel.sin-datos .viento-barra, .viento-panel.sin-datos .viento-leyenda { display: none; }
+.viento-barra { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--panel-2); }
+.viento-barra i, .viento-leyenda i { display: block; height: 100%; }
+.viento-leyenda { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 8px; font-size: 0.8rem; color: var(--apagado); }
+.viento-leyenda i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; }
+.v-cara { background: var(--viento-cara); }
+.v-lateral { background: var(--viento-lateral); }
+.v-favor { background: var(--viento-favor); }
+.viento-pie { margin: 10px 0 0; font-size: 0.78rem; color: var(--apagado); }
+@media (max-width: 620px) {
+  .viento-hora { grid-template-columns: 1fr auto; }
+  .viento-hora input[type="range"] { grid-column: 1 / -1; grid-row: 2; }
+  .viento-hora output { min-width: 0; }
+}
+
+/* flechas de viento sobre los mapas: apuntan hacia donde sopla */
+.flecha-viento {
+  position: relative; width: 44px; height: 44px; display: grid; place-items: center;
+  pointer-events: none;
+}
+.flecha-viento svg {
+  width: 26px; height: 26px; fill: var(--tinta); stroke: var(--panel); stroke-width: 1.6; stroke-linejoin: round;
+  paint-order: stroke; transition: transform 0.25s ease;
+}
+.flecha-viento b {
+  position: absolute; right: -2px; bottom: 0; font-size: 10px; line-height: 1; font-weight: 700;
+  background: var(--panel); color: var(--tinta); border-radius: 6px; padding: 2px 3px;
+  font-variant-numeric: tabular-nums; box-shadow: 0 0 0 1px var(--linea);
+}
+.flecha-viento.grande svg { width: 30px; height: 30px; opacity: 0.85; }
+
+/* control del viento en el mapa de rutas */
+.control-viento {
+  background: var(--panel); border-radius: 14px; padding: 10px 12px; width: 220px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12); font-family: var(--letra); color: var(--tinta);
+}
+.control-viento-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 0.86rem; cursor: pointer; list-style: none; }
+.control-viento-cab::-webkit-details-marker { display: none; }
+.control-viento-cab span::before { content: "▸"; display: inline-block; margin-right: 6px; transition: transform 0.2s; }
+.control-viento[open] .control-viento-cab span::before { transform: rotate(90deg); }
+.control-viento[open] .control-viento-cab { margin-bottom: 6px; }
+.control-viento-cab span { font-weight: 700; }
+.control-viento-cab output { font-variant-numeric: tabular-nums; color: var(--apagado); white-space: nowrap; }
+.control-viento-ver { margin-top: 6px; font-size: 0.8rem; }
+@media (max-width: 620px) { .control-viento { width: 190px; padding: 8px 10px; } .control-viento:not([open]) { width: auto; } }
 
 .prosa { max-width: 68ch; }
 .prosa h3 { font-size: 1.05rem; margin: 1.6em 0 0.4em; }

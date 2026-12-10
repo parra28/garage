@@ -102,6 +102,10 @@
 
     cursor = L.marker([0, 0], { icon: icono("cursor-mapa", "", [14, 14]), zIndexOffset: 900, interactive: false });
 
+    // el mapa queda a mano para viento.js
+    window.GarajeMapa = { tipo: "ruta", mapa: mapa, linea: linea, perfil: perfil, velocidad: d.velocidad || 0 };
+    document.dispatchEvent(new CustomEvent("garaje:mapa", { detail: window.GarajeMapa }));
+
     linea.on("mouseover mousemove", function (ev) {
       var mejor = 0, mejorD = Infinity;
       for (var i = 0; i < perfil.length; i++) {

@@ -435,6 +435,24 @@ métricas, incluido el tiempo real en movimiento.
    una sola ruta real, así que tómalo como una aproximación. Si el GPX trae
    marcas de tiempo, se muestra el tiempo real en movimiento en su lugar.
 
+### Viento
+
+Los mapas muestran la previsión de viento de [Open-Meteo](https://open-meteo.com/)
+(gratuita, sin cuenta, datos con licencia CC BY 4.0) para los próximos tres
+días. La pide el navegador de quien visita la página al abrirla, una sola vez,
+y la guarda media hora en la sesión (`assets/viento.js`).
+
+- **Ficha de ruta:** bajo el mapa se elige la hora de salida. La línea de la
+  ruta se pinta según cómo pilla el viento en cada tramo: de cara (viene de
+  menos de 45° del rumbo), a favor (de más de 135°) o lateral. Cada tramo usa
+  el viento del punto más cercano de los que se piden (uno cada ~20 km) a la
+  hora a la que se pasaría por él, con la media real de la ruta o, si el GPX
+  no trae tiempos, la estimada. Encima, flechas con dirección y fuerza.
+- **Mapa de rutas:** una malla de 4 × 5 flechas sobre la zona de todas las
+  rutas, con su selector de hora.
+
+Es viento a 10 m del suelo: en valles y cerros el real cambia.
+
 ### Mapas
 
 En la ficha de ruta hay cinco capas: CyclOSM, OpenStreetMap, OpenTopoMap, IGN

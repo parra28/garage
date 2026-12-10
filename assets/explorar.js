@@ -131,6 +131,14 @@
       capas[d.slug] = { borde: borde, linea: linea, marca: marca, grupo: grupo, color: color };
     });
 
+    // el mapa queda a mano para viento.js, con la zona que cubren todas las rutas
+    var limites = null;
+    datos.forEach(function (d) {
+      (d.trazado || []).forEach(function (p) { limites = limites ? limites.extend(p) : L.latLngBounds(p, p); });
+    });
+    window.GarajeMapa = { tipo: "explorar", mapa: mapa, limites: limites };
+    document.dispatchEvent(new CustomEvent("garaje:mapa", { detail: window.GarajeMapa }));
+
     encuadrarVisibles(false);
   }
 

@@ -597,7 +597,8 @@ export function paginaIndice({ base, rutas, zonas, ver = "" }) {
     clase: "pagina-explorar",
     scripts: `${LEAFLET}
 <script type="application/json" id="datos-explorar">${JSON.stringify(datos).replace(/</g, "\\u003c")}</script>
-<script src="${base}assets/explorar.js${v}"></script>`,
+<script src="${base}assets/explorar.js${v}"></script>
+<script src="${base}assets/viento.js${v}"></script>`,
     ver,
   });
 }
@@ -727,6 +728,30 @@ export function paginaRuta({ base, r, otras, ver = "" }) {
 
   <section class="panel ajustado c12"><div id="mapa" class="mapa"></div></section>
 
+  <section class="panel c12 viento-panel" id="viento" hidden>
+    <div class="viento-cab">
+      <h2 class="titulo-panel">Viento</h2>
+      <label class="viento-ver"><input type="checkbox" id="viento-en-mapa" checked> Ver en el mapa</label>
+    </div>
+    <div class="viento-hora">
+      <label for="viento-hora">Salida</label>
+      <input type="range" id="viento-hora">
+      <output id="viento-hora-texto" for="viento-hora">…</output>
+    </div>
+    <p class="viento-resumen" id="viento-resumen">Cargando la previsión…</p>
+    <div class="viento-barra" id="viento-barra" aria-hidden="true"></div>
+    <div class="viento-leyenda" aria-hidden="true">
+      <span><i class="v-cara"></i>De cara</span>
+      <span><i class="v-lateral"></i>Lateral</span>
+      <span><i class="v-favor"></i>A favor</span>
+    </div>
+    <p class="viento-pie">Previsión de <a href="https://open-meteo.com/" rel="noopener noreferrer" target="_blank">Open-Meteo</a> a 10 m del suelo, en varios puntos de la ruta y a la hora a la que pasarías por cada tramo${
+      r.distancia && (r.tiempoMovimiento || r.tiempoEstimado)
+        ? ` a ${decimal((r.distancia / (r.tiempoMovimiento || r.tiempoEstimado)) * 3.6)} km/h de media${r.tiempoMovimiento ? ", la de esta ruta" : ", la estimada"}`
+        : ""
+    }. Es una previsión: en valles y cerros el viento real cambia.</p>
+  </section>
+
   ${
     r.conAltitud
       ? `<section class="panel ajustado c12">${silueta(r.perfil, { puntos: r.puntos || [], subidas: r.subidas || [], hero: true })}</section>`
@@ -837,6 +862,11 @@ ${
     inicio: r.inicio,
     fin: r.fin,
     distancia: r.distancia,
+    // media en m/s para el viento: la real si el GPX trae tiempos, si no la estimada
+    velocidad: (() => {
+      const t = r.tiempoMovimiento || r.tiempoEstimado;
+      return t ? Math.round((r.distancia / t) * 100) / 100 : 0;
+    })(),
     puntos: (r.puntos || []).map((pt) => ({
       lat: pt.lat, lon: pt.lon, km: pt.km, etiqueta: pt.etiqueta, texto: pt.texto,
       aviso: pt.aviso, icono: (TIPOS_PUNTO[pt.tipo] || TIPOS_PUNTO.otro).icono,
@@ -853,6 +883,7 @@ ${
     scripts: `${LEAFLET}
 <script type="application/json" id="datos-ruta">${datosRuta.replace(/</g, "\\u003c")}</script>
 <script src="${base}assets/ruta.js${v}"></script>
+<script src="${base}assets/viento.js${v}"></script>
 ${r.fotos && r.fotos.length ? `<script src="${base}assets/galeria.js${v}"></script>` : ""}
 ${videos.length ? `<script src="${base}assets/video.js${v}"></script>` : ""}
 ${otras.length ? `<script type="application/json" id="datos-mapas">${JSON.stringify(
