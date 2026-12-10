@@ -5,7 +5,6 @@ provincia: Sevilla
 bici: gravel
 dificultad: 2
 fecha: 2026-08-05
-desnivel: 153
 parking: Sevilla
 privacidad: 600
 tags: [gravel, circular, entre semana, la algaba, torre de la reina, guillena, santiponce, llana]
@@ -15,7 +14,7 @@ tags: [gravel, circular, entre semana, la algaba, torre de la reina, guillena, s
 
 Sale de Sevilla por Pino Montano y da la vuelta por La Algaba, Torre de la
 Reina, Guillena y Santiponce para volver a entrar en la ciudad. **45 kilómetros
-con 153 metros de desnivel**, que son cuatro metros por kilómetro: a efectos
+con 196 metros de desnivel**, poco más de cuatro metros por kilómetro: a efectos
 prácticos, llana.
 
 Está pensada para un día de diario, y los números lo confirman: **una hora y
