@@ -62,16 +62,61 @@ No vas a hacer un máximo real: es innecesario y tiene riesgo. Estima:
 
 # 🔥 CALENTAMIENTO *(10 min — obligatorio)*
 
-| Orden | Qué | Dosis |
-|:-----:|-----|-------|
-| 1 | **Remo** (1ª opción), escaladora, elíptica o bici estática · suave · **ve rotando** | 5 min |
-| 2 | Apertura de cadera 90/90 | 8 por lado |
-| 3 | Sentadilla profunda sujetándote a un soporte | 10 reps |
-| 4 | Puente de glúteo | 2 × 12 |
-| 5 | **Aproximaciones en el hack squat** | sin discos × 10 → 50 % × 5 → 70 % × 3 |
+## E1 · Remo *(o escaladora, elíptica o bici estática)*
 
+![Remo](videos/fedb-remo.gif)
+
+| Tiempo | Ritmo |
+|:------:|:-----:|
+| **5 min** | Suave · que puedas hablar |
+
+Pies bien sujetos con las cintas y la resistencia baja (la palanca del volante entre 3 y 5). Al tirar, el orden es **piernas → tronco → brazos**: primero empujas con las piernas, luego echas el tronco un poco atrás y al final llevas el puño a la parte baja del pecho. Para volver, al revés: **brazos → tronco → piernas**. Espalda recta todo el rato; el tirón sale de las piernas, no de los brazos. **Ve rotando de máquina** de una semana a otra.
 
 > ❌ **Correr NO vale como calentamiento aquí.** No tienes ni una carrera a pie en el histórico, y trotar es carga excéntrica de impacto que tus gemelos y tu Aquiles no han visto nunca. Además llegarías al hack squat con el sóleo ya fatigado, justo el músculo que entrenas en el ejercicio de tobillo. El remo calienta más masa muscular que la bici, sube más las pulsaciones y tiene **cero impacto**: esa es la mejora, no correr.
+
+## E2 · Apertura de cadera 90/90
+
+| Reps |
+|:----:|
+| **8 por lado** |
+
+*Este ejercicio no tiene animación en la base de ejercicios que usamos: estos son los pasos.*
+
+1. Siéntate en el suelo con **las dos rodillas dobladas a 90°**: una pierna delante de ti y la otra al lado, como una Z. Espalda recta; apoya las manos detrás si lo necesitas.
+2. **Gira las dos rodillas a la vez hacia el otro lado**, sin despegar los pies del suelo, hasta quedar en la Z contraria.
+3. Eso es una repetición. Despacio y sin rebotar: notarás cómo se abre la cadera por delante y por detrás.
+
+## E3 · Sentadilla profunda sujetándote a un soporte
+
+![Sentadilla sin peso](videos/fedb-sentadilla-sin-peso.gif)
+
+| Reps |
+|:----:|
+| **10** |
+
+*En la animación va sin agarrarse; tú sujétate para poder bajar más.*
+
+Agárrate con las dos manos a algo fijo a la altura de la cintura: el poste de una máquina o de la jaula. Pies al ancho de los hombros, puntas un poco hacia fuera. **Baja todo lo que puedas con los talones pegados al suelo**, usando los brazos para no caerte hacia atrás, aguanta 2 s abajo con el pecho alto y sube. Cada repetición, un poco más abajo.
+
+## E4 · Puente de glúteo
+
+![Puente de glúteo](videos/fedb-puente-gluteo.gif)
+
+| Series | Reps |
+|:------:|:----:|
+| **2** | **12** |
+
+Tumbado boca arriba, rodillas dobladas y pies al ancho de la cadera, cerca del culo. **Empuja con los talones y sube la cadera** hasta que hombros, cadera y rodillas queden en línea. Aprieta el glúteo 1 s arriba y baja despacio. Si lo notas más en el isquio o en la lumbar que en el glúteo, acerca los pies.
+
+## E5 · Aproximaciones en el hack squat
+
+![Hack squat](videos/fedb-hack-squat.gif)
+
+| Series | Reps | Peso | Descanso |
+|:------:|:----:|:----:|:--------:|
+| **3** | **10 → 5 → 3** | sin discos → 50 % → 70 % de tu 1RM | 1 min |
+
+La misma técnica que en el A1: espalda pegada al respaldo, baja en 2–3 s y sube rápido. **No son series de trabajo**: sirven para que las rodillas, la cadera y la cabeza lleguen listas al peso fuerte. Si alguna repetición se nota rara, haz una serie más con poco peso antes de cargar.
 
 ---
 

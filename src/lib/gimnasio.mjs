@@ -14,14 +14,32 @@ import path from "node:path";
 
 import { parseFicha, markdown, slugify } from "./content.mjs";
 
-/** Ejercicios del cuerpo: los titulos tipo "## A1 · Sentadilla...". */
-export function contarEjercicios(cuerpo) {
-  return [...cuerpo.matchAll(/^##\s+([A-Z]\d+)\s*·/gm)].map((m) => m[1]);
+/**
+ * El cuerpo sin la seccion de calentamiento ("# ... CALENTAMIENTO ..." hasta
+ * el siguiente titulo de primer nivel). Sus tarjetas (E1, E2...) se pintan
+ * igual que los ejercicios, pero no cuentan como ejercicios de la rutina.
+ */
+function sinCalentamiento(cuerpo) {
+  return cuerpo.replace(/^# [^\n]*CALENTAMIENTO[^\n]*\n[\s\S]*?(?=^# |(?![\s\S]))/im, "");
 }
 
-/** Series declaradas en las tablas "| **4** | **6** | ..." de cada ejercicio. */
+/** Ejercicios del cuerpo: los titulos tipo "## A1 · Sentadilla...", sin el calentamiento. */
+export function contarEjercicios(cuerpo) {
+  return [...sinCalentamiento(cuerpo).matchAll(/^##\s+([A-Z]\d+)\s*·/gm)].map((m) => m[1]);
+}
+
+/** Animaciones citadas en el cuerpo ("![...](videos/x.gif)"), en orden. */
 function animaciones(cuerpo) {
   return [...cuerpo.matchAll(/!\[[^\]]*\]\(videos\/([^)\s]+)\)/g)].map((m) => m[1]);
+}
+
+/**
+ * La animacion que representa a la rutina (tarjetas y portada): la primera
+ * de los ejercicios de verdad, no la del calentamiento, que es un remo o una
+ * goma igual en todas las rutinas.
+ */
+function animacionPrincipal(cuerpo) {
+  return animaciones(sinCalentamiento(cuerpo))[0] || animaciones(cuerpo)[0] || "";
 }
 
 export async function cargarRutinas(dirGimnasio, aviso = () => {}) {
@@ -66,6 +84,10 @@ export async function cargarRutinas(dirGimnasio, aviso = () => {}) {
       }
       gifs.push({ archivo: g, origen, peso: (await stat(origen)).size });
     }
+    // la principal va la primera: es la que usan las tarjetas y la portada
+    const principal = animacionPrincipal(cuerpo);
+    const iPrincipal = gifs.findIndex((g) => g.archivo === principal);
+    if (iPrincipal > 0) gifs.unshift(...gifs.splice(iPrincipal, 1));
     const huerfanos = existsSync(dirVideos)
       ? (await readdir(dirVideos)).filter((f) => f.endsWith(".gif") && !citados.includes(f))
       : [];

@@ -38,12 +38,49 @@ Los ejercicios que el libro nombra para eso: **face pull, Y y T, extensión dors
 
 # 🔥 CALENTAMIENTO *(6 min)*
 
-| Orden | Qué | Dosis |
-|:-----:|-----|-------|
-| 1 | Band pull-apart con goma | 2 × 15 |
-| 2 | Dislocaciones de hombro con goma | 2 × 15 |
-| 3 | Rotación torácica en cuadrupedia | 8 por lado |
-| 4 | Rotación externa con goma, ligera | 1 × 20 por lado |
+## E1 · Band pull-apart con goma
+
+![Band pull-apart](videos/fedb-band-pull-apart.gif)
+
+| Series | Reps |
+|:------:|:----:|
+| **2** | **15** |
+
+Brazos estirados delante, a la altura del pecho, con la goma agarrada al ancho de los hombros. **Abre los brazos hacia los lados sin doblar los codos** hasta que la goma toque el pecho, juntando las escápulas, y vuelve despacio. Hombros abajo, lejos de las orejas. Si cuesta mucho, agarra la goma más abierta.
+
+## E2 · Dislocaciones de hombro con goma
+
+| Series | Reps |
+|:------:|:----:|
+| **2** | **15** |
+
+*Este ejercicio no tiene animación en la base de ejercicios que usamos: estos son los pasos.*
+
+1. De pie, agarra la goma (o un palo) con las manos **mucho más abiertas que los hombros**.
+2. Con los brazos estirados, **súbela por delante, pásala por encima de la cabeza y bájala por detrás** hasta la cadera.
+3. Vuelve por el mismo camino. Si tienes que doblar los codos o arquear la espalda para pasarla, abre más las manos. Sin forzar.
+
+## E3 · Rotación torácica en cuadrupedia
+
+| Reps |
+|:----:|
+| **8 por lado** |
+
+*Este ejercicio no tiene animación en la base de ejercicios que usamos: estos son los pasos.*
+
+1. A cuatro patas: manos bajo los hombros y rodillas bajo la cadera. Pon una mano detrás de la cabeza.
+2. Lleva ese codo hacia el brazo de apoyo y, desde ahí, **gira abriéndolo hacia el techo**, siguiéndolo con la mirada.
+3. La cadera no se mueve: el giro sale de la parte alta de la espalda. Haz las 8 de un lado y cambia.
+
+## E4 · Rotación externa con goma, ligera
+
+![Rotación externa con goma](videos/fedb-rotacion-externa-goma.gif)
+
+| Series | Reps |
+|:------:|:----:|
+| **1** | **20 por lado** |
+
+Ata la goma a un poste a la altura del codo y ponte de lado. **Codo pegado al costado y doblado a 90°**; una toalla enrollada entre el codo y el cuerpo ayuda a no despegarlo. Gira el antebrazo hacia fuera, alejando la mano del cuerpo sin mover el codo, y vuelve despacio. Ligera de verdad: son 20 repeticiones sin esfuerzo, para despertar el hombro.
 
 ---
 

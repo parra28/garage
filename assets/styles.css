@@ -505,7 +505,8 @@ main { padding: 0 0 48px; }
 }
 /* la animacion entera dentro del marco, sea apaisada, cuadrada o vertical */
 .ejercicio-gif img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
-.sin-gif { color: var(--apagado); font-size: 0.85rem; }
+/* sin animacion: los pasos ocupan todo el ancho de la tarjeta */
+.ejercicio-cuerpo.sin-animacion { grid-template-columns: minmax(0, 1fr); }
 .dosis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; max-width: 520px; }
 .dosis > div { background: var(--panel-2); border-radius: var(--radio); padding: 10px 14px; min-width: 0; }
 .dosis > .ancho { grid-column: 1 / -1; }

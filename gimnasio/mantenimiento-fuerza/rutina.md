@@ -38,14 +38,49 @@ resumen: Menos volumen y más intensidad: 2 series por ejercicio al 88–90 %, t
 
 # 🔥 CALENTAMIENTO *(8 min)*
 
-| Orden | Qué | Dosis |
-|:-----:|-----|-------|
-| 1 | **Remo** (1ª opción), escaladora, elíptica o bici estática · suave · **ve rotando** | 4 min |
-| 2 | Apertura de cadera 90/90 + band pull-apart | 8/lado + 15 |
-| 3 | **Aproximaciones en el hack squat** | sin discos × 10 → 60 % × 5 → 80 % × 2 |
+## E1 · Remo *(o escaladora, elíptica o bici estática)*
 
+![Remo](videos/fedb-remo.gif)
+
+| Tiempo | Ritmo |
+|:------:|:-----:|
+| **4 min** | Suave · que puedas hablar |
+
+Pies bien sujetos con las cintas y la resistencia baja (la palanca del volante entre 3 y 5). Al tirar, el orden es **piernas → tronco → brazos**: primero empujas con las piernas, luego echas el tronco un poco atrás y al final llevas el puño a la parte baja del pecho. Para volver, al revés: **brazos → tronco → piernas**. Espalda recta todo el rato; el tirón sale de las piernas, no de los brazos. **Ve rotando de máquina** de una semana a otra.
 
 > ❌ **Correr NO vale como calentamiento aquí.** No tienes ni una carrera a pie en el histórico, y trotar es carga excéntrica de impacto que tus gemelos y tu Aquiles no han visto nunca. Además llegarías al hack squat con el sóleo ya fatigado, justo el músculo que entrenas en el ejercicio de tobillo. El remo calienta más masa muscular que la bici, sube más las pulsaciones y tiene **cero impacto**: esa es la mejora, no correr.
+
+## E2 · Apertura de cadera 90/90
+
+| Reps |
+|:----:|
+| **8 por lado** |
+
+*Este ejercicio no tiene animación en la base de ejercicios que usamos: estos son los pasos.*
+
+1. Siéntate en el suelo con **las dos rodillas dobladas a 90°**: una pierna delante de ti y la otra al lado, como una Z. Espalda recta; apoya las manos detrás si lo necesitas.
+2. **Gira las dos rodillas a la vez hacia el otro lado**, sin despegar los pies del suelo, hasta quedar en la Z contraria.
+3. Eso es una repetición. Despacio y sin rebotar: notarás cómo se abre la cadera por delante y por detrás.
+
+## E3 · Band pull-apart con goma
+
+![Band pull-apart](videos/fedb-band-pull-apart.gif)
+
+| Reps |
+|:----:|
+| **15** |
+
+Brazos estirados delante, a la altura del pecho, con la goma agarrada al ancho de los hombros. **Abre los brazos hacia los lados sin doblar los codos** hasta que la goma toque el pecho, juntando las escápulas, y vuelve despacio. Hombros abajo, lejos de las orejas. Si cuesta mucho, agarra la goma más abierta.
+
+## E4 · Aproximaciones en el hack squat
+
+![Hack squat](videos/fedb-hack-squat.gif)
+
+| Series | Reps | Peso | Descanso |
+|:------:|:----:|:----:|:--------:|
+| **3** | **10 → 5 → 2** | sin discos → 60 % → 80 % de tu 1RM | 1 min |
+
+La misma técnica que en el C1: espalda pegada al respaldo, baja en 2–3 s y sube rápido. **No son series de trabajo**: sirven para que las rodillas, la cadera y la cabeza lleguen listas al peso fuerte. Si alguna repetición se nota rara, haz una serie más con poco peso antes de cargar.
 
 ---
 

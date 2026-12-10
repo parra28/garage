@@ -1077,8 +1077,8 @@ function ejercicio(trozo) {
       ${apunte ? `<p class="ejercicio-apunte">${esc(apunte)}</p>` : ""}
     </div>
   </header>
-  <div class="ejercicio-cuerpo">
-    <div class="ejercicio-gif">${gif || '<span class="sin-gif">Sin animación</span>'}</div>
+  <div class="ejercicio-cuerpo${gif ? "" : " sin-animacion"}">
+    ${gif ? `<div class="ejercicio-gif">${gif}</div>` : ""}
     <div class="ejercicio-datos">
       ${dosis}
       <div class="notas prosa">${resto.trim()}</div>
