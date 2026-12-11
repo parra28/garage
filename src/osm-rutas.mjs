@@ -74,7 +74,7 @@ async function probarServidores(r) {
       const texto = await res.text();
       let json = true;
       try { JSON.parse(texto); } catch (e) { json = false; }
-      linea = `${res.status} ${res.headers.get("content-type") || "?"}${json ? "" : ` no es JSON: «${texto.replace(/\s+/g, " ").slice(0, 200)}»`}`;
+      linea = `${res.status} ${res.headers.get("content-type") || "?"}${json ? "" : ` no es JSON: «${cerca.textoDeError(texto)}»`}`;
     } catch (e) {
       linea = `sin respuesta (${e.name === "TimeoutError" ? "30 s" : e.message})`;
     }

@@ -285,6 +285,13 @@ const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
  */
 export const opciones = { cabeceras: {}, timeout: TIMEOUT_OVERPASS, espera: ESPERA_CONSULTA, alConsultar: null };
 
+/** Lo que dice una página de error de Overpass (viene en HTML aunque se pida JSON). */
+export function textoDeError(html) {
+  const texto = String(html).replace(/<head[\s\S]*?<\/head>/i, " ").replace(/<[^>]+>/g, " ").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+  const i = texto.search(/error|remark|runtime|rate|timeout|busy/i);
+  return texto.slice(Math.max(0, i), Math.max(0, i) + 240);
+}
+
 /** Una consulta a un servidor: los elementos, o un ErrorCerca. */
 async function pedir(servidor, grupo, pedidos, senal) {
   const control = new AbortController();
@@ -314,7 +321,7 @@ async function pedir(servidor, grupo, pedidos, senal) {
     if (!r.ok) throw fallo("servidor");
     let datos, texto = "";
     try { texto = await r.text(); datos = JSON.parse(texto); }
-    catch (e) { throw fallo("servidor: no es JSON (" + (r.headers.get("content-type") || "?") + ") «" + texto.replace(/\s+/g, " ").slice(0, 160) + "»"); }
+    catch (e) { throw fallo("servidor: no es JSON (" + (r.headers.get("content-type") || "?") + ") «" + textoDeError(texto) + "»"); }
     // si se pasa de tiempo o de memoria contesta 200 con un aviso y datos a medias
     if (datos.remark && /timed out|timeout|out of memory|runtime error/i.test(datos.remark)) throw fallo("tiempo");
     anotar(r.status, "bien");
