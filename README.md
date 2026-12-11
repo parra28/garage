@@ -450,13 +450,18 @@ recuperarlo la próxima vez (botón «Olvidar» para borrarlo).
   «Planificar esta ruta» que la abre con `?ruta=<slug>`.
 - **Salida:** día y hora (hasta 7 días vista), bici, paradas (km y minutos).
 - **Ritmo con FTP** (`assets/plan-modelo.mjs`): en cada tramo resuelve la
-  ecuación de potencia con el % del FTP elegido (60, 70 u 80), el peso total,
-  la pendiente, la rodadura y el aire, contando el viento de cara previsto a
-  la hora de paso; en bajada, un tope por bici. Rodadura y aerodinámica son
-  valores típicos por tipo de bici, no medidos. Comprobación con las rutas:
-  la potencia que reproduce cada tiempo real (con 85 kg) sale entre 174 y
-  205 W en casi todas las de gravel y carretera, y entre 153 y 179 W en las
-  de MTB.
+  ecuación de potencia con el peso total, la pendiente, la rodadura y el
+  aire, contando el viento de cara previsto a la hora de paso; en bajada, un
+  tope por bici. En las bajadas de más del 5 % no se pedalea, y la potencia
+  del resto sube hasta que la media en movimiento (con esos ceros, como la de
+  un potenciómetro) es el % del FTP elegido (60, 70 u 80). Rodadura y
+  aerodinámica son valores típicos por tipo de bici, sin forzar.
+  **Comprobación:** las 9 rutas de la web con potenciómetro. Con la potencia
+  media real de cada una (entre el 56 y el 71 % de un FTP de 265 W) y el peso
+  total estimado (71 kg más bici y bolsas), el tiempo en movimiento calculado
+  se queda a un 1,8 % del real de media en las 7 que no son de bikepacking (el
+  peor, un 4,6 %). En los dos días de bikepacking, con 7 kg de bolsas
+  supuestos, −2,8 % y +8,6 %.
 - **Ritmo sin FTP:** una media en llano con la fórmula del tiempo estimado de
   las rutas, sin viento.
 - **Resultado:** lo mismo que una ficha (mapa, viento, perfil, subidas) más

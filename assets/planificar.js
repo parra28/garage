@@ -446,7 +446,7 @@ async function iniciar(conf) {
     const BICI = { carretera: "carretera", gravel: "gravel", btt: "MTB" }[aj.bici] || aj.bici;
     let texto;
     if (u.conFtp) {
-      texto = `Con ${Math.round(u.vatios)} W (el ${Math.round(aj.intensidad * 100)} % de tu FTP de ${Math.round(aj.ftp)} W), ${decimal(aj.peso)} kg en total y bici de ${BICI}`;
+      texto = `Con una media de ${Math.round(u.vatios)} W en movimiento (el ${Math.round(aj.intensidad * 100)} % de tu FTP de ${Math.round(aj.ftp)} W), sin pedalear en las bajadas de más del 5 %, ${decimal(aj.peso)} kg en total y bici de ${BICI}`;
       texto += u.conViento ? ", con el viento de cada tramo a la hora a la que pasas." : ". Aún sin viento: está cargando la previsión o no ha podido cargarse.";
     } else if (aj.modo === "ftp") {
       texto = `Escribe tu FTP y tu peso para calcularlo con tu potencia y con el viento. Mientras, uso ${decimal(u.llano)} km/h de media en llano, sin viento.`;
