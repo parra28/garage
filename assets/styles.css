@@ -466,6 +466,64 @@ main { padding: 0 0 48px; }
   font: inherit; font-size: 0.82rem; font-weight: 600; color: var(--panel); background: var(--tinta);
   border: 0; border-radius: 999px; padding: 4px 10px; margin-left: 4px; cursor: pointer;
 }
+
+/* agua y comida en el camino (OpenStreetMap) */
+:root { --c-agua: #2f7fb5; --c-dudosa: #7d8790; --c-tienda: #8a5a2b; --c-bar: #a8460f; --c-gasolinera: #3d4a57; }
+.plan-cerca { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--linea); }
+.plan-subtitulo { font-size: 1.05rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+.plan-cerca-buscar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; }
+.plan-cerca-buscar .plan-campo { margin-top: 6px; flex: 0 1 220px; }
+.plan-cerca-buscar button {
+  font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 11px 16px; cursor: pointer;
+  background: var(--tinta); color: var(--panel);
+}
+.plan-cerca-buscar button:disabled { opacity: 0.55; cursor: default; }
+.plan-cerca-aviso { margin: 10px 0 0; font-size: 0.78rem; color: var(--apagado); }
+.plan-cerca-resultado { margin-top: 14px; font-size: 0.92rem; }
+.plan-cerca-resultado > p { margin: 0 0 8px; }
+.plan-cerca-resumen { font-weight: 600; }
+.plan-cerca-filtros { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.plan-cerca-filtro {
+  display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 0.84rem; color: var(--tinta);
+  background: var(--panel-2); border: 1px solid transparent; border-radius: 999px; padding: 6px 11px; cursor: pointer;
+}
+.plan-cerca-filtro[aria-pressed="false"] { background: none; border-color: var(--linea); color: var(--apagado); text-decoration: line-through; }
+.plan-cerca-filtro[aria-pressed="false"] svg { opacity: 0.45; }
+.plan-cerca-filtro:focus-visible { outline: none; border-color: var(--tinta); }
+.plan-cerca-filtro svg, .plan-cerca-sitio > svg, .plan-sitio-tipo svg { width: 16px; height: 16px; flex: none; }
+.cerca-icono.es-agua { color: var(--c-agua); }
+.cerca-icono.es-dudosa { color: var(--c-dudosa); }
+.cerca-icono.es-tienda { color: var(--c-tienda); }
+.cerca-icono.es-bar { color: var(--c-bar); }
+.cerca-icono.es-gasolinera { color: var(--c-gasolinera); }
+.plan-cerca-lista { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; border-top: 1px solid var(--linea); }
+.plan-cerca-lista li { border-bottom: 1px solid var(--linea); }
+.plan-cerca-sitio {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font: inherit; color: inherit;
+  background: none; border: 0; padding: 9px 4px; cursor: pointer;
+}
+.plan-cerca-sitio:hover, .plan-cerca-sitio:focus-visible { background: var(--panel-2); outline: none; }
+.plan-cerca-texto { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.plan-cerca-texto small { color: var(--apagado); font-size: 0.8rem; }
+.plan-cerca-texto small.plan-cerca-dudosa { color: var(--c-dudosa); font-style: italic; }
+.plan-cerca-meta { display: block; font-size: 0.8rem; color: var(--apagado); font-variant-numeric: tabular-nums; }
+.plan-cerca-en-plan { flex: none; font-size: 0.74rem; font-weight: 700; color: var(--viento-favor); background: #e3f0e8; border-radius: 999px; padding: 3px 8px; }
+.plan-cerca-pie { margin-top: 10px !important; font-size: 0.76rem; color: var(--apagado); }
+.cerca-mapa {
+  width: 18px; height: 18px; border-radius: 50%; background: var(--panel); border: 2px solid currentColor;
+  display: grid; place-items: center; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+.cerca-mapa svg { display: block; }
+.cerca-mapa.es-agua { color: var(--c-agua); }
+.cerca-mapa.es-dudosa { color: var(--c-dudosa); border-style: dashed; }
+.cerca-mapa.es-tienda { color: var(--c-tienda); }
+.cerca-mapa.es-bar { color: var(--c-bar); }
+.cerca-mapa.es-gasolinera { color: var(--c-gasolinera); }
+.plan-sitio p { margin: 0 0 6px; font-size: 0.9rem; }
+.plan-sitio-pasos { margin: 0 0 8px; padding-left: 18px; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.plan-sitio-tipo { display: flex; align-items: center; gap: 6px; color: var(--apagado); }
+.plan-sitio-nota { color: var(--chispa); }
+.plan-sitio-horario code { font-size: 0.84rem; background: var(--panel-2); border-radius: 6px; padding: 1px 5px; overflow-wrap: anywhere; }
 @media (max-width: 620px) {
   .plan-hoja { padding: 0 0 env(safe-area-inset-bottom); }
   .plan-hoja-caja { border-radius: 20px 20px 0 0; max-height: 75vh; }

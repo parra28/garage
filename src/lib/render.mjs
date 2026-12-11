@@ -1046,6 +1046,19 @@ export function paginaPlanificar({ base, rutas, ver = "" }) {
     </div>
     <div class="plan-comida-resumen" id="plan-comida-resumen" role="status" aria-live="polite">Carga una ruta para generar el plan.</div>
     <p class="plan-ayuda">Los recordatorios se reparten por tiempo, con tu horario de paso, y evitan las bajadas y las subidas duras. <b>El agua sube sola con el calor</b> de cada tramo a la hora a la que pasas: cada grado por encima de 20 °C suma un 5 % a tus ml/h, como mucho el doble, y los avisos de beber se acercan en la misma medida. Los valores son orientativos: lo que necesita cada uno depende de la intensidad, del calor y de la persona.</p>
+
+    <div class="plan-cerca" id="plan-cerca">
+      <h3 class="plan-subtitulo">Agua y comida en el camino</h3>
+      <p class="plan-ayuda">Fuentes, tiendas, bares y gasolineras de OpenStreetMap cerca de la ruta, con su kilómetro, lo que te desvías y la hora a la que pasas. Tócalos para añadirlos al plan.</p>
+      <div class="plan-cerca-buscar">
+        <label class="plan-campo"><span>A menos de</span><select id="plan-cerca-radio">${[100, 300, 500, 1000]
+          .map((r) => `<option value="${r}"${r === 300 ? " selected" : ""}>${r < 1000 ? r + " m" : "1 km"} de la ruta</option>`)
+          .join("")}</select></label>
+        <button type="button" id="plan-cerca-boton" class="plan-boton-principal" disabled>Buscar cerca de la ruta</button>
+      </div>
+      <p class="plan-cerca-aviso">Al buscar se envía el trazado a Overpass, el servicio de consultas de OpenStreetMap. Lo encontrado se guarda en este móvil 7 días. En el campo pueden faltar fuentes, y una fuente sin confirmar puede no ser potable.</p>
+      <div id="plan-cerca-resultado" class="plan-cerca-resultado" role="status" aria-live="polite"></div>
+    </div>
   </section>
 </div>
 

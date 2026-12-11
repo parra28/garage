@@ -13,7 +13,8 @@
 //
 // Nada sale del móvil: el archivo y el plan se guardan, si se puede, en el
 // almacenamiento del navegador. A Open-Meteo solo van las coordenadas de la
-// malla del viento (viento.js).
+// malla del viento (viento.js). El trazado solo sale si se pulsa «Buscar
+// cerca de la ruta», hacia Overpass (OpenStreetMap), en cerca.js.
 
 const nodo = document.getElementById("datos-planificar");
 if (nodo) iniciar(JSON.parse(nodo.textContent));
@@ -21,13 +22,14 @@ if (nodo) iniciar(JSON.parse(nodo.textContent));
 async function iniciar(conf) {
   const V = "?v=" + conf.ver;
   const lib = (n) => import(conf.base + "assets/lib/" + n + V);
-  const [gpx, puntosLib, render, formato, content, modelo] = await Promise.all([
+  const [gpx, puntosLib, render, formato, content, modelo, cerca] = await Promise.all([
     lib("gpx.mjs"),
     lib("puntos.mjs"),
     lib("render.mjs"),
     lib("formato.mjs"),
     lib("content.mjs"),
     import(conf.base + "assets/plan-modelo.mjs" + V),
+    import(conf.base + "assets/cerca.js" + V),
   ]);
   const { esc } = content;
   const { km, entero, decimal } = formato;
@@ -192,6 +194,9 @@ async function iniciar(conf) {
     ultimo: null, // el último horario calculado
     sol: null, // { sale: [ms], pone: [ms] } de cada día de la previsión
     tiempo: null, // { temp: [], lluvia: [], noche: [] } por punto del perfil, a la hora de paso
+    cerca: null, // { sitios, fecha, radio }: agua y comida de OpenStreetMap cerca de la ruta
+    cercaOcultas: new Set(), // categorías que no se enseñan
+    capaCerca: null,
   };
   let contador = 0;
   const nuevoId = () => "p" + Date.now().toString(36) + (contador++).toString(36);
@@ -202,7 +207,9 @@ async function iniciar(conf) {
       .filter((p) => p && p.metros >= 0)
       .map((p) => {
         const tipo = TIPOS[p.tipo] ? p.tipo : "descanso";
-        return { id: p.id || nuevoId(), metros: Math.round(p.metros), tipo, minutos: TIPOS[tipo].grupo === "parada" ? Math.max(1, Math.round(p.minutos || TIPOS[tipo].min)) : 0, nota: p.nota || "", auto: !!p.auto };
+        const q = { id: p.id || nuevoId(), metros: Math.round(p.metros), tipo, minutos: TIPOS[tipo].grupo === "parada" ? Math.max(1, Math.round(p.minutos || TIPOS[tipo].min)) : 0, nota: p.nota || "", auto: !!p.auto };
+        if (p.osm) q.osm = p.osm; // añadido desde «Agua y comida en el camino»
+        return q;
       })
       .sort((a, b) => a.metros - b.metros);
   }
@@ -238,9 +245,11 @@ async function iniciar(conf) {
     estado.waypoints = (datos.puntos || []).map((pt) => Object.assign({}, pt));
     estado.plan = normalizarPlan(opciones.plan);
     estado.firmaPlan = opciones.firmaPlan || null;
+    estado.cerca = null;
     recordar();
     avisar(`Cargada «${estado.nombre}»: ${km(datos.distancia)} km.`, "ok");
     pintar();
+    cercaGuardada();
     if (opciones.desplazar) $("plan-resultado").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -286,7 +295,9 @@ async function iniciar(conf) {
 
     const sinAltitud = analisis.conAltitud ? "" : " Este GPX no trae altitud: no hay perfil ni subidas, y el horario va sin pendientes.";
     avisar(`Cargada «${estado.nombre}»: ${km(analisis.distancia)} km.${sinAltitud}`, sinAltitud ? "aviso" : "ok");
+    estado.cerca = null;
     pintar();
+    cercaGuardada();
     if (opciones.desplazar) $("plan-resultado").scrollIntoView({ behavior: "smooth", block: "start" });
     return true;
   }
@@ -584,6 +595,7 @@ async function iniciar(conf) {
       },
     });
     if (vista && window.GarajeMapa && window.GarajeMapa.mapa) window.GarajeMapa.mapa.setView(vista.centro, vista.zoom, { animate: false });
+    pintarCercaMapa();
     pintarTiempos();
   }
 
@@ -693,6 +705,7 @@ async function iniciar(conf) {
 
     pintarTiempo();
     pintarResumenComida();
+    pintarCerca();
     const n = puntosDelPlan().length;
     $("plan-descargar-pie").textContent = n
       ? `El track y ${n} ${n === 1 ? "punto" : "puntos"} (paradas, recordatorios, avisos y los que ya traía la ruta), cada uno con su kilómetro y la hora a la que pasas con la salida elegida.`
@@ -1030,8 +1043,10 @@ async function iniciar(conf) {
     pintar(true);
   }
 
-  function anadir(tipo, metros, nota) {
+  function anadir(tipo, metros, nota, extra) {
     const p = { id: nuevoId(), metros: Math.round(metros), tipo, minutos: TIPOS[tipo].grupo === "parada" ? TIPOS[tipo].min : 0, nota: nota || "", auto: false };
+    if (extra && extra.minutos && p.minutos) p.minutos = extra.minutos;
+    if (extra && extra.osm) p.osm = extra.osm;
     estado.plan.push(p);
     cambioPlan();
     tostada(`Añadido: ${TIPOS[tipo].etiqueta} en el km ${decimal(metros / 1000)}.`, () => {
@@ -1044,6 +1059,12 @@ async function iniciar(conf) {
   cuerpoHoja.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b || !enHoja) return;
+    if (enHoja.modo === "sitio" && b.dataset.parar) {
+      const s = sitioPorId(enHoja.id);
+      cerrarHoja();
+      if (s) anadirSitio(s, b.dataset.parar, parseInt(b.dataset.minutos, 10), parseInt(b.dataset.metros, 10), parseInt(b.dataset.desvio, 10));
+      return;
+    }
     if (enHoja.modo === "anadir" && b.dataset.tipo) {
       const metros = enHoja.metros;
       cerrarHoja();
@@ -1112,6 +1133,187 @@ async function iniciar(conf) {
     if (kmP * 1000 > estado.analisis.distancia) { avisar(`Esta ruta solo tiene ${km(estado.analisis.distancia)} km.`, "aviso"); return; }
     $("plan-parada-km").value = "";
     anadir($("plan-parada-tipo").value, kmP * 1000);
+  });
+
+  // ---------------------------------------------- agua y comida en el camino
+  // Fuentes, tiendas, bares y gasolineras de OpenStreetMap cerca de la ruta
+  // (cerca.js). Se buscan al pulsar el botón y se guardan 7 días por ruta y
+  // distancia; aquí se pintan en la lista, en el mapa y en la hoja de detalle.
+  const ICONO_GASOLINERA = trazo("M5 20.5V5a1.5 1.5 0 0 1 1.5-1.5h6A1.5 1.5 0 0 1 14 5v15.5M3.5 20.5h12M5 10h9M14 8.5l3 2.5v6.5a1.5 1.5 0 0 0 3 0V9l-2.5-2.5");
+  const ICONOS_CERCA = { agua: TP.fuente.icono, dudosa: TP.fuente.icono, tienda: TP.tienda.icono, bar: TP.desayuno.icono, gasolinera: ICONO_GASOLINERA };
+  const svgCerca = (cat, tam) => `<svg class="cerca-icono es-${cat}" viewBox="0 0 24 24"${tam ? ` width="${tam}" height="${tam}"` : ""} aria-hidden="true">${ICONOS_CERCA[cat]}</svg>`;
+  const nombreSitio = (s) => s.nombre || s.generico;
+  const sitioPorId = (id) => (estado.cerca ? estado.cerca.sitios.find((s) => s.id === id) : null);
+  const enElPlan = (s) => estado.plan.some((p) => p.osm === s.id);
+  const desvioTexto = (s) => (s.desvio < 30 ? "junto al camino" : `a ${entero(s.desvio)} m del camino`);
+  const pasosDe = (s) => (s.pasos && s.pasos.length ? s.pasos : [{ metros: s.metros, desvio: s.desvio }]);
+  /** «también en el km 97,8» si la ruta pasa más de una vez cerca. */
+  const otrasPasadas = (s) => {
+    const otras = pasosDe(s).slice(1).map((q) => decimal(q.metros / 1000));
+    return otras.length ? `también en el km ${otras.join(" y ")}` : "";
+  };
+  const radioCerca = () => parseInt($("plan-cerca-radio").value, 10) || cerca.RADIO_POR_DEFECTO;
+  const claveCerca = (radio) => cerca.huella(estado.analisis.trazado, estado.analisis.distancia, radio);
+  let buscandoCerca = null; // la clave de la búsqueda en marcha
+
+  /** Al cargar una ruta o cambiar la distancia: lo que ya se buscó, si está guardado. */
+  function cercaGuardada() {
+    if (!estado.analisis) return;
+    const radio = radioCerca();
+    const c = cerca.deCache(claveCerca(radio));
+    estado.cerca = c ? { sitios: c.sitios, fecha: c.fecha, radio } : null;
+    pintarCerca();
+    pintarCercaMapa();
+  }
+
+  async function buscarCerca() {
+    const a = estado.analisis;
+    if (!a || buscandoCerca) return;
+    const radio = radioCerca();
+    const clave = claveCerca(radio);
+    buscandoCerca = clave;
+    pintarCerca();
+    const control = new AbortController();
+    const plazo = setTimeout(() => control.abort(), 90000);
+    try {
+      const sitios = await cerca.buscar({
+        trazado: a.trazado,
+        distancia: a.distancia,
+        radio,
+        yaEnRuta: estado.waypoints.filter((w) => CON_AGUA.includes(w.tipo)),
+        senal: control.signal,
+      });
+      cerca.aCache(clave, sitios);
+      // si mientras tanto se ha cargado otra ruta, esto ya no le toca
+      if (estado.analisis && claveCerca(radio) === clave) estado.cerca = { sitios, fecha: Date.now(), radio };
+      buscandoCerca = null;
+      pintarCerca();
+      pintarCercaMapa();
+    } catch (e) {
+      buscandoCerca = null;
+      pintarCerca(cerca.textoError(e));
+    } finally {
+      clearTimeout(plazo);
+    }
+  }
+
+  function cuandoSeBusco(ms) {
+    const d = new Date(ms), hoy = new Date();
+    if (mismoDia(d.getTime(), hoy.getTime())) return "hoy a las " + hora(ms);
+    return "el " + F_DIA.format(d).replace(".", "") + " a las " + hora(ms);
+  }
+
+  function pintarCerca(error) {
+    const caja = $("plan-cerca-resultado");
+    const boton = $("plan-cerca-boton");
+    if (!caja || !boton) return;
+    boton.disabled = !estado.analisis || !!buscandoCerca;
+    boton.textContent = buscandoCerca ? "Buscando…" : estado.cerca ? "Buscar otra vez" : "Buscar cerca de la ruta";
+    if (!estado.analisis) { caja.innerHTML = ""; return; }
+    if (buscandoCerca) { caja.innerHTML = `<p class="plan-ayuda">Buscando en OpenStreetMap… En rutas largas puede tardar medio minuto.</p>`; return; }
+    if (error) { caja.innerHTML = `<p class="plan-alerta">${esc(error)}</p>`; return; }
+    const c = estado.cerca;
+    if (!c) { caja.innerHTML = ""; return; }
+    const pie = `<p class="plan-cerca-pie">Buscado ${cuandoSeBusco(c.fecha)} · datos © colaboradores de OpenStreetMap</p>`;
+    if (!c.sitios.length) {
+      caja.innerHTML = `<p>OpenStreetMap no tiene fuentes, tiendas, bares ni gasolineras a menos de ${entero(c.radio)} m de la ruta.${c.radio < 1000 ? " Prueba con más distancia." : ""}</p>${pie}`;
+      return;
+    }
+    const cats = Object.keys(cerca.CATEGORIAS).filter((k) => c.sitios.some((s) => s.cat === k));
+    const cuenta = (k) => c.sitios.filter((s) => s.cat === k).length;
+    const filtros = cats
+      .map((k) => {
+        const n = cuenta(k), pl = cerca.CATEGORIAS[k].plural;
+        return `<button type="button" class="plan-cerca-filtro es-${k}" data-filtro="${k}" aria-pressed="${!estado.cercaOcultas.has(k)}">${svgCerca(k)}${n} ${n === 1 ? pl[0] : pl[1]}</button>`;
+      })
+      .join("");
+    const visibles = c.sitios.filter((s) => !estado.cercaOcultas.has(s.cat));
+    const fila = (s) => {
+      const t = horaEn(s.metros);
+      return `<li><button type="button" class="plan-cerca-sitio" data-sitio="${esc(s.id)}">
+        ${svgCerca(s.cat)}
+        <span class="plan-cerca-texto"><b>${esc(nombreSitio(s))}</b>${s.nombre ? ` <small>${esc(s.generico)}</small>` : ""}${s.cat === "dudosa" ? ' <small class="plan-cerca-dudosa">sin confirmar</small>' : ""}
+          <span class="plan-cerca-meta">km ${decimal(s.metros / 1000)} · ${desvioTexto(s)}${t ? ` · pasas a las ${hora(t)}` : ""}${otrasPasadas(s) ? ` · ${otrasPasadas(s)}` : ""}</span></span>
+        ${enElPlan(s) ? '<span class="plan-cerca-en-plan">En el plan</span>' : ""}
+      </button></li>`;
+    };
+    caja.innerHTML = `<p class="plan-cerca-resumen">A menos de ${entero(c.radio)} m de la ruta:</p>
+      <div class="plan-cerca-filtros">${filtros}</div>
+      ${visibles.length ? `<ul class="plan-cerca-lista">${visibles.map(fila).join("")}</ul>` : `<p class="plan-ayuda">Has ocultado todos los tipos: toca uno para verlo.</p>`}
+      ${pie}`;
+  }
+
+  function pintarCercaMapa() {
+    const GM = window.GarajeMapa;
+    if (estado.capaCerca) { try { estado.capaCerca.remove(); } catch (e) {} estado.capaCerca = null; }
+    if (!GM || GM.tipo !== "ruta" || !GM.mapa || !estado.cerca || !window.L) return;
+    const capa = L.layerGroup();
+    estado.cerca.sitios
+      .filter((s) => !estado.cercaOcultas.has(s.cat))
+      .forEach((s) => {
+        const icono = L.divIcon({ className: "", html: `<div class="cerca-mapa es-${s.cat}">${svgCerca(s.cat, 11)}</div>`, iconSize: [18, 18], iconAnchor: [9, 9] });
+        L.marker([s.lat, s.lon], { icon: icono, zIndexOffset: 300, keyboard: false })
+          .addTo(capa)
+          .bindTooltip(`<b>${esc(nombreSitio(s))}</b>${s.nombre ? " · " + esc(s.generico) : ""}${s.cat === "dudosa" ? " · sin confirmar" : ""}<br>km ${decimal(s.metros / 1000)} · ${desvioTexto(s)}${otrasPasadas(s) ? "<br>" + otrasPasadas(s) : ""}`)
+          .on("click", (ev) => { L.DomEvent.stopPropagation(ev); abrirSitio(s.id); });
+      });
+    capa.addTo(GM.mapa);
+    estado.capaCerca = capa;
+  }
+
+  function abrirSitio(id) {
+    const s = sitioPorId(id);
+    if (!s) return;
+    const C = cerca.CATEGORIAS[s.cat];
+    const pasos = pasosDe(s);
+    const varios = pasos.length > 1;
+    enHoja = { modo: "sitio", id };
+    hoja.querySelector(".plan-hoja-titulo").textContent = nombreSitio(s);
+    const linea = (q) => {
+      const t = horaEn(q.metros);
+      return `km ${decimal(q.metros / 1000)} · ${desvioTexto(q)}${q.desvio >= 30 ? ` (${entero(q.desvio * 2)} m ida y vuelta)` : ""}${t ? ` · pasas a las ${hora(t)}` : ""}`;
+    };
+    const enKm = (q) => (varios ? ` · km ${decimal(q.metros / 1000)}` : "");
+    const botones = [];
+    pasos.forEach((q) => {
+      botones.push(`<button type="button" data-parar="${C.parada}" data-minutos="${C.minutos}" data-metros="${q.metros}" data-desvio="${q.desvio}">${svgCerca(s.cat)}${C.accion}${enKm(q)} <small>${C.minutos} min</small></button>`);
+      if (s.cat === "bar") botones.push(`<button type="button" data-parar="desayuno" data-minutos="30" data-metros="${q.metros}" data-desvio="${q.desvio}"><svg viewBox="0 0 24 24" aria-hidden="true">${TIPOS.desayuno.icono}</svg>Desayuno o comida${enKm(q)} <small>30 min</small></button>`);
+    });
+    const notas = s.notas.slice();
+    if (s.cat === "dudosa") notas.unshift("OpenStreetMap no dice si el agua es potable (puede ser una fuente de adorno o un manantial): confírmalo antes de contar con ella");
+    cuerpoHoja.innerHTML = `<div class="plan-sitio">
+      <p class="plan-sitio-tipo">${svgCerca(s.cat)}${esc(C.etiqueta)}${s.nombre ? " · " + esc(s.generico) : ""}</p>
+      ${varios ? `<p>La ruta pasa ${pasos.length === 2 ? "dos veces" : pasos.length + " veces"} cerca:</p><ul class="plan-sitio-pasos">${pasos.map((q) => `<li>${linea(q)}</li>`).join("")}</ul>` : `<p>${linea(pasos[0])}</p>`}
+      ${notas.length ? `<p class="plan-sitio-nota">${notas.map((n) => esc(n.charAt(0).toUpperCase() + n.slice(1))).join(". ")}.</p>` : ""}
+      ${s.horario ? `<p class="plan-sitio-horario">Horario en OpenStreetMap: <code>${esc(s.horario)}</code></p>` : ""}
+      <p><a href="https://www.openstreetmap.org/${esc(s.id)}" target="_blank" rel="noopener">Ver en OpenStreetMap</a></p>
+    </div>
+    <div class="plan-hoja-grupo"><span>${enElPlan(s) ? "Ya está en el plan. Añadir otra vez como" : "Añadir al plan"}</span><div>${botones.join("")}</div></div>`;
+    hoja.hidden = false;
+  }
+
+  function anadirSitio(s, tipo, minutos, metros, desvio) {
+    if (!Number.isFinite(metros)) { metros = s.metros; desvio = s.desvio; }
+    const nota = nombreSitio(s) + (s.cat === "dudosa" ? " (agua sin confirmar)" : "") + (desvio >= 30 ? ` · a ${entero(desvio)} m` : "");
+    anadir(TIPOS[tipo] ? tipo : "avituallamiento", metros, nota, { minutos, osm: s.id });
+  }
+
+  $("plan-cerca-boton").addEventListener("click", buscarCerca);
+  $("plan-cerca-radio").addEventListener("change", cercaGuardada);
+  $("plan-cerca-resultado").addEventListener("click", (e) => {
+    const f = e.target.closest("[data-filtro]");
+    if (f) {
+      const k = f.dataset.filtro;
+      if (estado.cercaOcultas.has(k)) estado.cercaOcultas.delete(k);
+      else estado.cercaOcultas.add(k);
+      pintarCerca();
+      pintarCercaMapa();
+      const otra = $("plan-cerca-resultado").querySelector(`[data-filtro="${k}"]`);
+      if (otra) otra.focus();
+      return;
+    }
+    const b = e.target.closest("[data-sitio]");
+    if (b) abrirSitio(b.dataset.sitio);
   });
 
   // ----------------------------------------- plan automático de comida y bebida
@@ -1324,6 +1526,7 @@ async function iniciar(conf) {
   });
   $("plan-olvidar").addEventListener("click", () => {
     borrar(CLAVE_GPX);
+    cerca.olvidar();
     $("plan-recordado").hidden = true;
     avisar("Olvidado. Este móvil ya no guarda ningún GPX ni plan del planificador.", "ok");
   });
