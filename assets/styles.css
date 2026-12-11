@@ -879,7 +879,7 @@ h1, h2, h3, h4 { font-weight: 600; font-stretch: 105%; }
 .cierre-fila { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
 .marca-grande { font-size: clamp(2rem, 6vw, 3.6rem); letter-spacing: -0.04em; gap: 14px; }
 .marca-grande svg { width: 0.9em; height: 0.9em; fill: currentColor; }
-.cierre-enlaces { display: flex; gap: 8px; }
+.cierre-enlaces { display: flex; flex-wrap: wrap; gap: 8px; }
 .cierre-enlaces a { text-decoration: none; font-weight: 600; padding: 10px 18px; border-radius: 999px; background: rgba(245, 243, 236, 0.1); }
 .cierre-enlaces a:hover { background: var(--tablero); color: var(--tinta); }
 .cierre-legal { margin: 28px 0 0; padding-top: 16px; border-top: 1px solid rgba(245, 243, 236, 0.16); font-size: 0.8rem; opacity: 0.7; }
@@ -936,6 +936,21 @@ main { padding-bottom: 32px; }
   .cabecera-seccion .datos { width: 100%; flex-wrap: nowrap; }
   .inicio-hero { min-height: 70vh; border-radius: 22px; }
   .navega a { padding: 8px 12px; }
+}
+/* la marca y los tres enlaces (Rutas, Planificar, Gimnasio) en los móviles estrechos */
+@media (max-width: 420px) {
+  .barra-fila { gap: 8px; }
+  .marca { font-size: 1.05rem; gap: 7px; }
+  .marca svg { width: 20px; height: 20px; }
+  .navega { gap: 2px; }
+  .navega a { padding: 7px 9px; font-size: 0.86rem; }
+}
+/* en los más estrechos se queda solo el icono de la marca */
+@media (max-width: 370px) {
+  .marca { font-size: 0; gap: 0; }
+}
+@media (max-width: 340px) {
+  .navega a { padding: 6px 7px; font-size: 0.82rem; }
 }
 
 /* ------------------------------------------- rutas: el mapa explorador */
