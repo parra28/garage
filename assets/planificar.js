@@ -53,8 +53,9 @@ async function iniciar(conf) {
     desayuno: { grupo: "parada", etiqueta: "Desayuno o comida", min: 30, icono: TP.desayuno.icono, recarga: true, come: true },
     avituallamiento: { grupo: "parada", etiqueta: "Avituallamiento", min: 10, icono: TP.fuente.icono, recarga: true },
     descanso: { grupo: "parada", etiqueta: "Descanso o foto", min: 5, icono: TP.foto.icono },
-    beber: { grupo: "recordatorio", etiqueta: "Beber", icono: trazo("M10 3h4M10.5 3v3L9 8.5V20a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1V8.5L13.5 6V3M9 12.5h6") },
-    gel: { grupo: "recordatorio", etiqueta: "Gel", icono: trazo("M8 3h8l-1.2 3.2V19a2 2 0 0 1-2 2h-1.6a2 2 0 0 1-2-2V6.2zM10.5 11.5h3") },
+    // beber: un bidón con tapón y agua dentro; gel: un rayo, la energía
+    beber: { grupo: "recordatorio", etiqueta: "Beber", icono: trazo("M10 2.5h4v2.5h-4zM9 5h6l1 2.5V20a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 8 20V7.5zM8 13c1.4-1 2.6-1 4 0s2.6 1 4 0") },
+    gel: { grupo: "recordatorio", etiqueta: "Gel", icono: '<path d="M13.5 2.5 5.5 13.5h5.2L9.5 21.5l9-12h-5.4z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>' },
     barrita: { grupo: "recordatorio", etiqueta: "Barrita", icono: trazo("M4 8.5h16a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 14v-4A1.5 1.5 0 0 1 4 8.5zM8.5 8.5v7M13.5 8.5v7") },
     sales: { grupo: "recordatorio", etiqueta: "Sales", icono: trazo("M8 8h8a4 4 0 0 1 0 8H8a4 4 0 0 1 0-8zM12 8v8") },
     peligro: { grupo: "aviso", etiqueta: "Peligro", icono: TP.peligro.icono, aviso: true },
@@ -409,7 +410,7 @@ async function iniciar(conf) {
         lon: sitio.lon,
         aviso: !!t.aviso,
         icono: t.icono,
-        clase: t.grupo === "recordatorio" ? "es-recordatorio" + (p.auto ? " es-auto" : "") : t.grupo === "parada" ? "es-parada" : "",
+        clase: (t.grupo === "recordatorio" ? "es-recordatorio" + (p.auto ? " es-auto" : "") : t.grupo === "parada" ? "es-parada" : "") + " es-" + p.tipo,
       };
     });
     return deGpx.concat(propios).sort((a, b) => a.metros - b.metros);
@@ -440,7 +441,7 @@ async function iniciar(conf) {
     const fila = (pt) => `<li class="plan-punto${pt.auto ? " es-auto" : ""}">
         <button type="button" class="parada" data-metros="${Math.round(pt.metros)}">
           <span class="parada-km">km ${decimal(pt.km)}</span>
-          <span class="parada-texto"><svg class="plan-icono" viewBox="0 0 24 24" aria-hidden="true">${pt.icono}</svg><b>${esc(pt.etiqueta)}</b>${pt.texto ? ` ${esc(pt.texto)}` : ""}${pt.auto ? ' <small class="plan-auto">auto</small>' : ""}</span>
+          <span class="parada-texto"><svg class="plan-icono${pt.tipo ? " es-" + pt.tipo : ""}" viewBox="0 0 24 24" aria-hidden="true">${pt.icono}</svg><b>${esc(pt.etiqueta)}</b>${pt.texto ? ` ${esc(pt.texto)}` : ""}${pt.auto ? ' <small class="plan-auto">auto</small>' : ""}</span>
         </button>
         ${pt.id ? `<button type="button" class="plan-editar" data-editar="${pt.id}" aria-label="Editar ${esc(pt.etiqueta)} del km ${decimal(pt.km)}">Editar</button>` : ""}
       </li>`;
@@ -618,7 +619,7 @@ async function iniciar(conf) {
         let clase = "";
         if (mk.llegada) { etiqueta = "Llegada"; clase = "es-llegada"; }
         else if (pt) {
-          etiqueta = `<svg class="plan-icono" viewBox="0 0 24 24" aria-hidden="true">${pt.icono}</svg>${esc(pt.etiqueta)}${pt.texto ? " · " + esc(pt.texto) : ""}`;
+          etiqueta = `<svg class="plan-icono es-${pt.tipo}" viewBox="0 0 24 24" aria-hidden="true">${pt.icono}</svg>${esc(pt.etiqueta)}${pt.texto ? " · " + esc(pt.texto) : ""}`;
           clase = pt.grupo === "recordatorio" ? "es-recordatorio" : pt.grupo === "parada" ? "es-parada" : "es-punto";
         }
         return `<tr${clase ? ` class="${clase}"` : ""}>
@@ -750,7 +751,7 @@ async function iniciar(conf) {
     cuerpoHoja.innerHTML = Object.keys(GRUPOS)
       .map(
         (g) => `<div class="plan-hoja-grupo"><span>${GRUPOS[g]}</span><div>${tiposDe(g)
-          .map((t) => `<button type="button" data-tipo="${t}"><svg viewBox="0 0 24 24" aria-hidden="true">${TIPOS[t].icono}</svg>${TIPOS[t].etiqueta}${TIPOS[t].min ? ` <small>${TIPOS[t].min} min</small>` : ""}</button>`)
+          .map((t) => `<button type="button" data-tipo="${t}"><svg class="es-${t}" viewBox="0 0 24 24" aria-hidden="true">${TIPOS[t].icono}</svg>${TIPOS[t].etiqueta}${TIPOS[t].min ? ` <small>${TIPOS[t].min} min</small>` : ""}</button>`)
           .join("")}</div></div>`
       )
       .join("");

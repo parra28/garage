@@ -90,8 +90,8 @@
         var pequeno = /es-recordatorio/.test(pt.clase || "");
         var marca = icono(
           "punto-mapa" + (pt.aviso ? " es-aviso" : "") + (pt.clase ? " " + pt.clase : ""),
-          '<svg viewBox="0 0 24 24" width="' + (pequeno ? 11 : 14) + '" height="' + (pequeno ? 11 : 14) + '">' + pt.icono + "</svg>",
-          pequeno ? [20, 20] : [24, 24]
+          '<svg viewBox="0 0 24 24" width="' + (pequeno ? 13 : 14) + '" height="' + (pequeno ? 13 : 14) + '">' + pt.icono + "</svg>",
+          pequeno ? [22, 22] : [24, 24]
         );
         var marcador = L.marker([pt.lat, pt.lon], { icon: marca, zIndexOffset: pequeno ? 650 : 700 })
           .addTo(capaPuntos)

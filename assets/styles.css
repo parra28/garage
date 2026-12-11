@@ -331,8 +331,18 @@ main { padding: 0 0 48px; }
 .plan-descargar[disabled] { opacity: 0.6; cursor: progress; }
 .plan-pista-mapa { margin: 0; padding: 10px 16px 12px; font-size: 0.84rem; color: var(--apagado); }
 .ruta-tactil { cursor: copy; }
-.punto-mapa.es-recordatorio { width: 20px; height: 20px; background: var(--bici); border-width: 1.5px; }
-.punto-mapa.es-recordatorio.es-auto { background: #6b8aa3; }
+.punto-mapa.es-recordatorio { width: 22px; height: 22px; background: var(--bici); border-width: 2px; }
+/* cada recordatorio con su color: agua en azul, energía en ámbar */
+:root { --c-beber: #2f7fb5; --c-gel: #d9920f; --c-barrita: #8a5a2b; --c-sales: #6b6f73; }
+.punto-mapa.es-beber { background: var(--c-beber); }
+.punto-mapa.es-gel { background: var(--c-gel); color: var(--tinta); }
+.punto-mapa.es-barrita { background: var(--c-barrita); }
+.punto-mapa.es-sales { background: var(--c-sales); }
+/* los del plan automático, un pelo más discretos que los puestos a mano */
+.punto-mapa.es-recordatorio.es-auto { opacity: 0.9; }
+.plan-icono.es-beber, .plan-hoja-grupo svg.es-beber { color: var(--c-beber); }
+.plan-icono.es-gel, .plan-hoja-grupo svg.es-gel { color: var(--c-gel); }
+.plan-icono.es-barrita, .plan-hoja-grupo svg.es-barrita { color: var(--c-barrita); }
 .punto-mapa.es-parada { background: var(--chispa); }
 .plan-icono { width: 15px; height: 15px; vertical-align: -3px; margin-right: 5px; color: var(--tinta); }
 .plan-punto { display: flex; align-items: stretch; }
@@ -351,6 +361,9 @@ main { padding: 0 0 48px; }
 .plan-horario tr.es-recordatorio td small { color: var(--bici); }
 .plan-horario tr.es-punto td small { color: var(--tinta); }
 .plan-horario td small .plan-icono { width: 13px; height: 13px; margin-right: 4px; color: inherit; }
+.plan-horario td small .plan-icono.es-beber { color: var(--c-beber); }
+.plan-horario td small .plan-icono.es-gel { color: var(--c-gel); }
+.plan-horario td small .plan-icono.es-barrita { color: var(--c-barrita); }
 .plan-hoja {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 3000; display: flex; justify-content: center;
   padding: 0 12px calc(12px + env(safe-area-inset-bottom));
