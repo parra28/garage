@@ -447,7 +447,10 @@ recuperarlo la próxima vez (botón «Olvidar» para borrarlo).
   `<rtept>`) o una de las rutas de la web. Para estas usa los datos ya
   analizados que publica el build en `planificar/rutas/<slug>.json`, así que
   sus cifras son las mismas que las de su ficha. Cada ficha tiene un botón
-  «Planificar esta ruta» que la abre con `?ruta=<slug>`.
+  «Planificar esta ruta» que la abre con `?ruta=<slug>`. El botón de elegir
+  archivo no lleva `accept`: con `.gpx` el iPhone y muchos Android dejan el
+  archivo en gris porque no conocen la extensión. El formato se comprueba al
+  leerlo y, si es un FIT, TCX, KML o ZIP, lo dice y pide exportarlo como GPX.
 - **Salida:** día y hora (hasta 7 días vista), bici, paradas (km y minutos).
 - **Ritmo con FTP** (`assets/plan-modelo.mjs`): en cada tramo resuelve la
   ecuación de potencia con el peso total, la pendiente, la rodadura y el

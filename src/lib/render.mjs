@@ -977,9 +977,10 @@ export function paginaPlanificar({ base, rutas, ver = "" }) {
   <section class="panel c5 plan-bloque">
     <h2 class="titulo-panel"><span class="plan-paso">1</span>La ruta</h2>
     <label class="plan-archivo" id="plan-soltar">
-      <input type="file" id="plan-gpx" accept=".gpx,application/gpx+xml,application/xml,text/xml">
+      <!-- sin accept: el iPhone y muchos Android no conocen el .gpx y lo dejan en gris; el formato se comprueba al leerlo -->
+      <input type="file" id="plan-gpx">
       <span class="plan-archivo-boton">Elegir GPX</span>
-      <span class="plan-archivo-pista">De Archivos, Komoot, Wikiloc, Garmin… En el ordenador también puedes arrastrarlo aquí.</span>
+      <span class="plan-archivo-pista">En el iPhone, desde Archivos; en Android, desde Descargas. De Komoot, Wikiloc, Strava, Garmin… En el ordenador también puedes arrastrarlo aquí.</span>
     </label>
     <label class="plan-campo">
       <span>O una de mis rutas</span>

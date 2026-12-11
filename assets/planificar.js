@@ -244,9 +244,21 @@ async function iniciar(conf) {
     if (opciones.desplazar) $("plan-resultado").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  /** Qué es el archivo cuando no es un GPX, para decir cómo conseguirlo. */
+  function noEsGpx(texto) {
+    const cab = texto.slice(0, 600);
+    const exportar = " Expórtalo como GPX desde la app donde tienes la ruta y súbelo otra vez.";
+    // un FIT es binario y lleva ".FIT" en el byte 8 de la cabecera
+    if (/^[\s\S]{0,16}\.FIT/.test(cab)) return "Es un archivo FIT (Garmin, Coros, Wahoo), no un GPX." + exportar;
+    if (/<TrainingCenterDatabase/i.test(cab)) return "Es un archivo TCX, no un GPX." + exportar;
+    if (/<kml[\s>]/i.test(cab)) return "Es un archivo KML (Google Earth o Maps), no un GPX." + exportar;
+    if (/^PK/.test(cab)) return "Es un archivo comprimido (ZIP o KMZ). Descomprímelo o expórtalo como GPX y súbelo otra vez.";
+    return "Este archivo no es un GPX." + exportar;
+  }
+
   function cargarXml(xml, nombre, opciones = {}) {
     if (!/<gpx[\s>]/i.test(xml)) {
-      avisar("Este archivo no es un GPX.", "error");
+      avisar(noEsGpx(xml), "error");
       return false;
     }
     const leido = gpx.parseGpx(xml);
