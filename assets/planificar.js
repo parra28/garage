@@ -1136,11 +1136,11 @@ async function iniciar(conf) {
   });
 
   // ---------------------------------------------- agua y comida en el camino
-  // Fuentes, tiendas, bares y gasolineras de OpenStreetMap cerca de la ruta
+  // Fuentes, tiendas y gasolineras de OpenStreetMap cerca de la ruta
   // (cerca.js). Se buscan al pulsar el botón y se guardan 7 días por ruta y
   // distancia; aquí se pintan en la lista, en el mapa y en la hoja de detalle.
   const ICONO_GASOLINERA = trazo("M5 20.5V5a1.5 1.5 0 0 1 1.5-1.5h6A1.5 1.5 0 0 1 14 5v15.5M3.5 20.5h12M5 10h9M14 8.5l3 2.5v6.5a1.5 1.5 0 0 0 3 0V9l-2.5-2.5");
-  const ICONOS_CERCA = { agua: TP.fuente.icono, dudosa: TP.fuente.icono, tienda: TP.tienda.icono, bar: TP.desayuno.icono, gasolinera: ICONO_GASOLINERA };
+  const ICONOS_CERCA = { agua: TP.fuente.icono, dudosa: TP.fuente.icono, tienda: TP.tienda.icono, gasolinera: ICONO_GASOLINERA };
   const svgCerca = (cat, tam) => `<svg class="cerca-icono es-${cat}" viewBox="0 0 24 24"${tam ? ` width="${tam}" height="${tam}"` : ""} aria-hidden="true">${ICONOS_CERCA[cat]}</svg>`;
   const nombreSitio = (s) => s.nombre || s.generico;
   const sitioPorId = (id) => (estado.cerca ? estado.cerca.sitios.find((s) => s.id === id) : null);
@@ -1226,7 +1226,7 @@ async function iniciar(conf) {
     if (!estado.analisis) { caja.innerHTML = ""; return; }
     if (buscandoCerca) {
       const n = buscandoCerca.pasos;
-      caja.innerHTML = `<p class="plan-ayuda plan-cerca-buscando">Buscando fuentes, tiendas y bares en OpenStreetMap…${n > 1 ? ` (tramo ${buscandoCerca.paso + 1} de ${n})` : ""}</p>`;
+      caja.innerHTML = `<p class="plan-ayuda plan-cerca-buscando">Buscando fuentes, tiendas y gasolineras en OpenStreetMap…${n > 1 ? ` (tramo ${buscandoCerca.paso + 1} de ${n})` : ""}</p>`;
       return;
     }
     if (error) { caja.innerHTML = `<p class="plan-alerta">${esc(error)}</p>`; return; }
@@ -1237,7 +1237,7 @@ async function iniciar(conf) {
       : "";
     const pie = `${fallos}<p class="plan-cerca-pie">Buscado ${cuandoSeBusco(c.fecha)} · datos © colaboradores de OpenStreetMap</p>`;
     if (!c.sitios.length) {
-      caja.innerHTML = `<p>OpenStreetMap no tiene fuentes, tiendas, bares ni gasolineras a menos de ${entero(c.radio)} m de la ruta.${c.radio < 1000 ? " Prueba con más distancia." : ""}</p>${pie}`;
+      caja.innerHTML = `<p>OpenStreetMap no tiene fuentes, tiendas ni gasolineras a menos de ${entero(c.radio)} m de la ruta.${c.radio < 1000 ? " Prueba con más distancia." : ""}</p>${pie}`;
       return;
     }
     const cats = Object.keys(cerca.CATEGORIAS).filter((k) => c.sitios.some((s) => s.cat === k));
@@ -1298,7 +1298,6 @@ async function iniciar(conf) {
     const botones = [];
     pasos.forEach((q) => {
       botones.push(`<button type="button" data-parar="${C.parada}" data-minutos="${C.minutos}" data-metros="${q.metros}" data-desvio="${q.desvio}">${svgCerca(s.cat)}${C.accion}${enKm(q)} <small>${C.minutos} min</small></button>`);
-      if (s.cat === "bar") botones.push(`<button type="button" data-parar="desayuno" data-minutos="30" data-metros="${q.metros}" data-desvio="${q.desvio}"><svg viewBox="0 0 24 24" aria-hidden="true">${TIPOS.desayuno.icono}</svg>Desayuno o comida${enKm(q)} <small>30 min</small></button>`);
     });
     const notas = s.notas.slice();
     if (s.cat === "dudosa") notas.unshift("OpenStreetMap no dice si el agua es potable (puede ser una fuente de adorno o un manantial): confírmalo antes de contar con ella");

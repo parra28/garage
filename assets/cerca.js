@@ -1,7 +1,7 @@
 // El Garaje - agua y comida cerca de la ruta.
 //
 // Pregunta a Overpass (la API de consulta de OpenStreetMap) por fuentes,
-// tiendas, bares y gasolineras cerca del trazado, y coloca cada uno en la
+// tiendas y gasolineras cerca del trazado, y coloca cada uno en la
 // ruta: kilómetro y distancia al camino. La respuesta se guarda 7 días.
 //
 // La consulta no usa "around" sobre la línea (con cientos de puntos, el
@@ -19,7 +19,7 @@ export const SERVIDORES = [
   "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 ];
 export const RADIOS = [100, 300, 500, 1000];
-export const RADIO_POR_DEFECTO = 300;
+export const RADIO_POR_DEFECTO = 100;
 const CLAVE_CACHE = "garaje-plan-cerca";
 const DIAS_CACHE = 7;
 const MAX_CACHE = 6;
@@ -39,14 +39,12 @@ export const CATEGORIAS = {
   agua: { etiqueta: "Agua potable", plural: ["fuente", "fuentes"], parada: "avituallamiento", minutos: 5, accion: "Rellenar agua" },
   dudosa: { etiqueta: "Agua sin confirmar", plural: ["sin confirmar", "sin confirmar"], parada: "avituallamiento", minutos: 5, accion: "Rellenar agua" },
   tienda: { etiqueta: "Tienda", plural: ["tienda", "tiendas"], parada: "avituallamiento", minutos: 10, accion: "Avituallamiento" },
-  bar: { etiqueta: "Bar o restaurante", plural: ["bar", "bares"], parada: "avituallamiento", minutos: 10, accion: "Parada corta" },
   gasolinera: { etiqueta: "Gasolinera", plural: ["gasolinera", "gasolineras"], parada: "avituallamiento", minutos: 10, accion: "Avituallamiento" },
 };
 
 const NOMBRES = {
   drinking_water: "Fuente", water_point: "Punto de agua", water_tap: "Grifo", fountain: "Fuente", spring: "Manantial",
-  supermarket: "Supermercado", convenience: "Tienda", bakery: "Panadería", cafe: "Cafetería", bar: "Bar", pub: "Bar",
-  restaurant: "Restaurante", fuel: "Gasolinera",
+  supermarket: "Supermercado", convenience: "Tienda", bakery: "Panadería", fuel: "Gasolinera",
 };
 
 /**
@@ -67,7 +65,6 @@ export function clasificar(t) {
   else if (t.amenity === "fountain") { cat = confirmada ? "agua" : "dudosa"; tipo = "fountain"; }
   else if (t.natural === "spring") { cat = confirmada ? "agua" : "dudosa"; tipo = "spring"; }
   else if (["supermarket", "convenience", "bakery"].includes(t.shop)) { cat = "tienda"; tipo = t.shop; }
-  else if (["cafe", "bar", "pub", "restaurant"].includes(t.amenity)) { cat = "bar"; tipo = t.amenity; }
   else if (t.amenity === "fuel") { cat = "gasolinera"; tipo = "fuel"; }
   if (!cat) return null;
   const notas = [];
@@ -132,7 +129,7 @@ export function grupos(lista, tam = CAJAS_POR_CONSULTA) {
 /** La consulta de Overpass para un grupo de cajas. */
 export function consulta(grupo) {
   const filtros = [
-    '["amenity"~"^(drinking_water|water_point|fountain|cafe|bar|pub|restaurant|fuel)$"]',
+    '["amenity"~"^(drinking_water|water_point|fountain|fuel)$"]',
     '["shop"~"^(supermarket|convenience|bakery)$"]',
     '["man_made"="water_tap"]',
     '["natural"="spring"]',
@@ -366,7 +363,8 @@ function leerCache() {
 export function deCache(clave) {
   const ahora = Date.now();
   const e = leerCache().find((x) => x.clave === clave && ahora - x.fecha < DIAS_CACHE * 86400000);
-  return e ? { sitios: e.sitios, fecha: e.fecha } : null;
+  // lo guardado por la versión que también buscaba bares: solo lo que se busca ahora
+  return e ? { sitios: e.sitios.filter((s) => CATEGORIAS[s.cat]), fecha: e.fecha } : null;
 }
 
 export function aCache(clave, sitios) {

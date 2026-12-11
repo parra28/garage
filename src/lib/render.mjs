@@ -1049,10 +1049,10 @@ export function paginaPlanificar({ base, rutas, ver = "" }) {
 
     <div class="plan-cerca" id="plan-cerca">
       <h3 class="plan-subtitulo">Agua y comida en el camino</h3>
-      <p class="plan-ayuda">Fuentes, tiendas, bares y gasolineras de OpenStreetMap cerca de la ruta, con su kilómetro, lo que te desvías y la hora a la que pasas. Se buscan solos al cargar la ruta; tócalos para añadirlos al plan.</p>
+      <p class="plan-ayuda">Fuentes, tiendas y gasolineras de OpenStreetMap cerca de la ruta, con su kilómetro, lo que te desvías y la hora a la que pasas. Se buscan solos al cargar la ruta; tócalos para añadirlos al plan.</p>
       <div class="plan-cerca-buscar">
         <label class="plan-campo"><span>A menos de</span><select id="plan-cerca-radio">${[100, 300, 500, 1000]
-          .map((r) => `<option value="${r}"${r === 300 ? " selected" : ""}>${r < 1000 ? r + " m" : "1 km"} de la ruta</option>`)
+          .map((r) => `<option value="${r}"${r === 100 ? " selected" : ""}>${r < 1000 ? r + " m" : "1 km"} de la ruta</option>`)
           .join("")}</select></label>
         <button type="button" id="plan-cerca-boton" class="plan-boton-principal" disabled hidden>Buscar otra vez</button>
       </div>

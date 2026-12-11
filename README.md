@@ -497,8 +497,9 @@ recuperarlo la próxima vez (botón «Olvidar» para borrarlo).
   anticuado.
 - **Agua y comida en el camino** (`assets/cerca.js`): al cargar la ruta
   se busca solo en OpenStreetMap, con Overpass, fuentes, grifos y manantiales,
-  tiendas (súper, ultramarinos, panadería), bares, cafeterías y restaurantes, y
-  gasolineras a menos de 100, 300 (por defecto), 500 m o 1 km del trazado.
+  tiendas (súper, ultramarinos, panadería) y gasolineras a menos de 100 (por
+  defecto), 300, 500 m o 1 km del trazado. Bares, cafeterías y restaurantes no
+  se buscan: son muchos más en los pueblos y hacían la consulta más pesada.
   **La consulta va por cajas, no con `around`:** con cientos de puntos de
   línea, el servidor tenía que medir la distancia de cada candidato y en rutas
   largas se pasaba de tiempo. Ahora la ruta se cubre con cajas de unos 4 km
@@ -516,11 +517,11 @@ recuperarlo la próxima vez (botón «Olvidar» para borrarlo).
   `amenity=drinking_water` o `water_point`, y grifos, fuentes o manantiales
   con `drinking_water=yes`; el resto de fuentes y manantiales salen como «sin
   confirmar»; con `drinking_water=no`, privados o en desuso, no salen. Los
-  repetidos (el mismo bar como punto y como edificio) y lo que ya trae la ruta
+  repetidos (la misma tienda como punto y como edificio) y lo que ya trae la ruta
   se quitan. Salen en una lista con filtros por tipo y en el mapa (iconos
   huecos, más pequeños que los del plan); tocando uno se abre su ficha con
-  «Añadir al plan» (rellenar agua 5 min, avituallamiento o parada corta 10,
-  desayuno o comida 30), en cada pasada. Lo encontrado se guarda 7 días en el
+  «Añadir al plan» (rellenar agua 5 min, avituallamiento 10), en cada
+  pasada. Lo encontrado se guarda 7 días en el
   navegador por ruta y distancia («Olvidar» también lo borra) y no se vuelve a
   pedir; «Buscar otra vez» lo repite.
 - **Tiempo en ruta:** la misma petición a Open-Meteo trae la temperatura a
