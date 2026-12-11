@@ -456,6 +456,13 @@ async function iniciar(conf) {
       <div class="dato grande"><b id="plan-media">…</b><span>Media en movimiento</span></div>
     </div>
     <p class="plan-modelo" id="plan-modelo"></p>
+    <div class="plan-descarga">
+      <button type="button" class="plan-descargar" id="plan-descargar">
+        Descargar GPX con tus puntos
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 20h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <p class="plan-ayuda" id="plan-descargar-pie"></p>
+    </div>
   </section>
 
   <section class="panel ajustado c12 plan-mapa">
@@ -624,6 +631,91 @@ async function iniciar(conf) {
       .join("");
 
     pintarResumenComida();
+    const n = puntosDelPlan().length;
+    $("plan-descargar-pie").textContent = n
+      ? `El track y ${n} ${n === 1 ? "punto" : "puntos"} (paradas, recordatorios, avisos y los que ya traía la ruta), cada uno con su kilómetro y la hora a la que pasas con la salida elegida.`
+      : "Aún no hay puntos: toca la ruta para añadir paradas, recordatorios o avisos, o genera el plan de comida y bebida.";
+  }
+
+  // ------------------------------------------------------- descargar GPX
+  const xmlEsc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+  /** Altitud en un punto de la ruta, del perfil. */
+  function altitudEn(metros) {
+    const p = estado.analisis.perfil;
+    const i = indiceEn(metros);
+    return p[i] && p[i][1] !== null && p[i][1] !== undefined ? p[i][1] : null;
+  }
+
+  /**
+   * El GPX con los puntos: el track (el mismo que se descarga de la ruta,
+   * aligerado) y un <wpt> por cada parada, recordatorio y aviso, y por cada
+   * punto que ya traía la ruta. El nombre es corto, para la pantalla del GPS;
+   * la descripción lleva el kilómetro, la hora de paso y la nota.
+   */
+  async function gpxConPuntos() {
+    let xml = estado.xml;
+    if (!xml && estado.slug) {
+      if (!estado.xmlRuta || estado.xmlRuta.slug !== estado.slug) {
+        const r = await fetch(conf.base + "gpx/" + encodeURIComponent(estado.slug) + ".gpx" + V);
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        estado.xmlRuta = { slug: estado.slug, xml: await r.text() };
+      }
+      xml = estado.xmlRuta.xml;
+    }
+    if (!xml) throw new Error("sin track");
+    const u = estado.ultimo;
+    const wpts = puntosDelPlan()
+      .map((pt) => {
+        const t = u ? horaEn(pt.metros, pt.minutos) : null;
+        const nombre = (pt.etiqueta + (pt.grupo !== "gpx" && pt.texto ? " · " + pt.texto : "")).slice(0, 40);
+        const desc = [
+          `km ${decimal(pt.km)}`,
+          t ? `pasas a las ${hora(t)} (${F_DIA.format(new Date(t)).replace(".", "")})` : "",
+          pt.grupo === "gpx" ? pt.texto : "",
+        ].filter(Boolean).join(" · ");
+        const ele = altitudEn(pt.metros);
+        return `  <wpt lat="${pt.lat.toFixed(6)}" lon="${pt.lon.toFixed(6)}">${ele !== null ? `\n    <ele>${ele.toFixed(1)}</ele>` : ""}
+    <name>${xmlEsc(nombre)}</name>
+    <desc>${xmlEsc(desc)}</desc>
+    <type>${xmlEsc(pt.etiqueta)}</type>
+  </wpt>`;
+      })
+      .join("\n");
+    // los <wpt> van antes del track (es el orden del estándar GPX 1.1)
+    let salida = xml.replace(/\s*<wpt\b[\s\S]*?<\/wpt>/gi, "");
+    const corte = salida.search(/<trk\b/i);
+    if (wpts) salida = corte >= 0 ? salida.slice(0, corte) + wpts.trim() + "\n " + salida.slice(corte) : salida.replace(/<\/gpx>\s*$/i, wpts + "\n</gpx>\n");
+    return salida;
+  }
+
+  function nombreArchivo() {
+    const base = (estado.slug || estado.nombre || "ruta")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "ruta";
+    return base + "-plan.gpx";
+  }
+
+  async function descargarGpx() {
+    const boton = $("plan-descargar");
+    boton.disabled = true;
+    try {
+      const xml = await gpxConPuntos();
+      const url = URL.createObjectURL(new Blob([xml], { type: "application/gpx+xml" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nombreArchivo();
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      const n = puntosDelPlan().length;
+      tostada(`Descargado ${a.download} con ${n} ${n === 1 ? "punto" : "puntos"}.`);
+    } catch (e) {
+      tostada("No se ha podido preparar el GPX. Prueba otra vez dentro de un rato.");
+    } finally {
+      boton.disabled = false;
+    }
   }
 
   // ------------------------------------------------ añadir y editar puntos
@@ -774,6 +866,7 @@ async function iniciar(conf) {
   $("plan-resultado").addEventListener("click", (e) => {
     const b = e.target.closest("[data-editar]");
     if (b) abrirEditar(b.dataset.editar);
+    if (e.target.closest("#plan-descargar")) descargarGpx();
   });
 
   // añadir por kilómetro desde el formulario

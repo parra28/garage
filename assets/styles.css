@@ -313,6 +313,22 @@ main { padding: 0 0 48px; }
   font: inherit; font-size: 1rem; color: var(--tinta); background: var(--panel-2); border: 1px solid transparent;
   border-radius: 12px; padding: 10px 12px; width: 100%; min-width: 0;
 }
+/* el planificador gira alrededor del mapa: en el ordenador, grande y ancho */
+@media (min-width: 900px) {
+  .pagina-planificar .caja { max-width: 1600px; }
+  .plan-mapa .mapa { height: clamp(480px, 74vh, 860px); }
+}
+@media (max-width: 899px) {
+  .plan-mapa .mapa { height: clamp(340px, 62vh, 560px); }
+}
+.plan-descarga { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+.plan-descarga .plan-ayuda { flex: 1 1 260px; margin: 0; }
+.plan-descargar {
+  display: inline-flex; align-items: center; gap: 12px; font: inherit; font-weight: 600; font-size: 1rem;
+  background: var(--tinta); color: var(--panel); border: 0; border-radius: var(--radio); padding: 13px 18px; cursor: pointer;
+}
+.plan-descargar:hover { background: #000; }
+.plan-descargar[disabled] { opacity: 0.6; cursor: progress; }
 .plan-pista-mapa { margin: 0; padding: 10px 16px 12px; font-size: 0.84rem; color: var(--apagado); }
 .ruta-tactil { cursor: copy; }
 .punto-mapa.es-recordatorio { width: 20px; height: 20px; background: var(--bici); border-width: 1.5px; }

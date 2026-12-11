@@ -1054,6 +1054,7 @@ export function paginaPlanificar({ base, rutas, ver = "" }) {
     base,
     titulo: "Planificar una ruta",
     seccion: "planificar",
+    clase: "pagina-planificar",
     descripcion: "Carga cualquier GPX y mira el viento en cada tramo, las subidas y tu horario de paso calculado con tu FTP.",
     contenido,
     scripts: `${LEAFLET}

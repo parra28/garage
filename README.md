@@ -487,6 +487,13 @@ recuperarlo la próxima vez (botón «Olvidar» para borrarlo).
   sugiere rellenar en la última fuente, tienda o bar marcado antes. Si
   cambian la salida, el ritmo o las paradas, avisa de que el plan ha quedado
   anticuado.
+- **Descargar GPX con tus puntos:** el track (el mismo GPX aligerado que se
+  descarga de la ruta, o el del archivo cargado) con un `<wpt>` por cada
+  parada, recordatorio y aviso, y por cada punto que ya traía la ruta: nombre
+  corto para la pantalla del GPS y, en la descripción, el kilómetro y la hora
+  de paso con la salida elegida. Se genera en el navegador.
+- En el ordenador la página del planificador es más ancha (hasta 1.600 px) y
+  el mapa ocupa unos tres cuartos de la altura de la ventana.
 
 ### Viento
 
