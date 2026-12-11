@@ -1,8 +1,10 @@
 // El Garaje - agua y comida cerca de la ruta.
 //
 // Pregunta a Overpass (la API de consulta de OpenStreetMap) por fuentes,
-// tiendas y gasolineras cerca del trazado, y coloca cada uno en la
-// ruta: kilómetro y distancia al camino. La respuesta se guarda 7 días.
+// tiendas, gasolineras y, si se quiere, bares cerca del trazado, cada tipo a
+// su distancia, y coloca cada uno en la ruta: kilómetro y distancia al
+// camino. Cada tipo se guarda 7 días por separado (ruta, tipo y distancia):
+// añadir uno no vuelve a pedir los demás.
 //
 // La consulta no usa "around" sobre la línea (con cientos de puntos, el
 // servidor tiene que medir la distancia de cada candidato y en rutas largas se
@@ -19,10 +21,23 @@ export const SERVIDORES = [
   "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 ];
 export const RADIOS = [100, 300, 500, 1000];
-export const RADIO_POR_DEFECTO = 100;
 const CLAVE_CACHE = "garaje-plan-cerca";
 const DIAS_CACHE = 7;
-const MAX_CACHE = 6;
+const MAX_CACHE = 40;
+
+/**
+ * Lo que se puede buscar, con lo que trae por defecto: el agua más lejos
+ * (merece desviarse) y el resto pegado a la ruta. Cada uno con sus filtros de
+ * OpenStreetMap y las categorías que salen de él.
+ */
+export const BUSQUEDAS = {
+  agua: { etiqueta: "Fuentes", activo: true, radio: 300, cats: ["agua", "dudosa"], amenity: ["drinking_water", "water_point", "fountain"], otros: ['["man_made"="water_tap"]', '["natural"="spring"]'] },
+  tienda: { etiqueta: "Tiendas", activo: true, radio: 100, cats: ["tienda"], shop: ["supermarket", "convenience", "bakery"] },
+  gasolinera: { etiqueta: "Gasolineras", activo: true, radio: 100, cats: ["gasolinera"], amenity: ["fuel"] },
+  bar: { etiqueta: "Bares", activo: false, radio: 100, cats: ["bar"], amenity: ["cafe", "bar", "pub", "restaurant"] },
+};
+/** La búsqueda de la que sale cada categoría. */
+export const BUSQUEDA_DE = Object.fromEntries(Object.entries(BUSQUEDAS).flatMap(([k, b]) => b.cats.map((c) => [c, k])));
 // cada caja cubre unos 4 km de ruta, y cada consulta unas 10 cajas (40 km)
 const LARGO_CAJA = 4000;
 const CAJAS_POR_CONSULTA = 10;
@@ -40,11 +55,13 @@ export const CATEGORIAS = {
   dudosa: { etiqueta: "Agua sin confirmar", plural: ["sin confirmar", "sin confirmar"], parada: "avituallamiento", minutos: 5, accion: "Rellenar agua" },
   tienda: { etiqueta: "Tienda", plural: ["tienda", "tiendas"], parada: "avituallamiento", minutos: 10, accion: "Avituallamiento" },
   gasolinera: { etiqueta: "Gasolinera", plural: ["gasolinera", "gasolineras"], parada: "avituallamiento", minutos: 10, accion: "Avituallamiento" },
+  bar: { etiqueta: "Bar o restaurante", plural: ["bar", "bares"], parada: "avituallamiento", minutos: 10, accion: "Parada corta" },
 };
 
 const NOMBRES = {
   drinking_water: "Fuente", water_point: "Punto de agua", water_tap: "Grifo", fountain: "Fuente", spring: "Manantial",
   supermarket: "Supermercado", convenience: "Tienda", bakery: "Panadería", fuel: "Gasolinera",
+  cafe: "Cafetería", bar: "Bar", pub: "Bar", restaurant: "Restaurante",
 };
 
 /**
@@ -66,6 +83,7 @@ export function clasificar(t) {
   else if (t.natural === "spring") { cat = confirmada ? "agua" : "dudosa"; tipo = "spring"; }
   else if (["supermarket", "convenience", "bakery"].includes(t.shop)) { cat = "tienda"; tipo = t.shop; }
   else if (t.amenity === "fuel") { cat = "gasolinera"; tipo = "fuel"; }
+  else if (["cafe", "bar", "pub", "restaurant"].includes(t.amenity)) { cat = "bar"; tipo = t.amenity; }
   if (!cat) return null;
   const notas = [];
   if (t.seasonal && t.seasonal !== "no") notas.push("solo en temporada");
@@ -91,10 +109,11 @@ function acumulada(trazado, distancia) {
 }
 
 /**
- * Cajas que cubren la ruta: un trozo de unos 4 km cada una, ampliada por el
- * radio (más 20 m de margen) a cada lado. { s, w, n, e, desde, hasta }.
+ * Cajas que cubren la ruta: un trozo de unos 4 km cada una, justo lo que
+ * ocupa (la consulta las amplía con la distancia de cada tipo).
+ * { s, w, n, e, desde, hasta }.
  */
-export function cajas(trazado, distancia, radio, largo = LARGO_CAJA) {
+export function cajas(trazado, distancia, largo = LARGO_CAJA) {
   if (trazado.length < 2) return [];
   const { acum } = acumulada(trazado, distancia);
   const res = [];
@@ -109,9 +128,7 @@ export function cajas(trazado, distancia, radio, largo = LARGO_CAJA) {
       if (lo < w) w = lo;
       if (lo > e) e = lo;
     }
-    const dLat = (radio + 20) / 111320;
-    const dLon = (radio + 20) / (111320 * Math.cos(rad((s + n) / 2)));
-    res.push({ s: s - dLat, w: w - dLon, n: n + dLat, e: e + dLon, desde: Math.round(acum[ini]), hasta: Math.round(acum[i]) });
+    res.push({ s, w, n, e, desde: Math.round(acum[ini]), hasta: Math.round(acum[i]) });
     ini = i;
   }
   return res;
@@ -126,19 +143,48 @@ export function grupos(lista, tam = CAJAS_POR_CONSULTA) {
   return res.filter((g) => g.length);
 }
 
-/** La consulta de Overpass para un grupo de cajas. */
-export function consulta(grupo) {
-  const filtros = [
-    '["amenity"~"^(drinking_water|water_point|fountain|fuel)$"]',
-    '["shop"~"^(supermarket|convenience|bakery)$"]',
-    '["man_made"="water_tap"]',
-    '["natural"="spring"]',
-  ];
+/** Una caja ampliada m metros (más 20 de margen) a cada lado, para Overpass. */
+function ampliada(c, m) {
+  const dLat = (m + 20) / 111320;
+  const dLon = (m + 20) / (111320 * Math.cos(rad((c.s + c.n) / 2)));
   const f = (x) => x.toFixed(5);
+  return `(${f(c.s - dLat)},${f(c.w - dLon)},${f(c.n + dLat)},${f(c.e + dLon)})`;
+}
+
+/**
+ * Los filtros de las búsquedas pedidas ([{ tipo, radio }]), juntos por
+ * distancia: los "amenity" de varios tipos a la misma distancia van en uno.
+ * [{ radio, filtros: [...] }]
+ */
+export function filtrosPorRadio(pedidos) {
+  const porRadio = new Map();
+  for (const { tipo, radio } of pedidos) {
+    const b = BUSQUEDAS[tipo];
+    if (!b) continue;
+    if (!porRadio.has(radio)) porRadio.set(radio, { amenity: [], shop: [], otros: [] });
+    const g = porRadio.get(radio);
+    g.amenity.push(...(b.amenity || []));
+    g.shop.push(...(b.shop || []));
+    g.otros.push(...(b.otros || []));
+  }
+  return [...porRadio].map(([radio, g]) => ({
+    radio,
+    filtros: [
+      g.amenity.length ? `["amenity"~"^(${g.amenity.join("|")})$"]` : "",
+      g.shop.length ? `["shop"~"^(${g.shop.join("|")})$"]` : "",
+      ...g.otros,
+    ].filter(Boolean),
+  }));
+}
+
+/** La consulta de Overpass para un grupo de cajas y las búsquedas pedidas. */
+export function consulta(grupo, pedidos) {
   const lineas = [];
   for (const c of grupo) {
-    const caja = `(${f(c.s)},${f(c.w)},${f(c.n)},${f(c.e)})`;
-    for (const filtro of filtros) lineas.push(`  nwr${filtro}${caja};`);
+    for (const { radio, filtros } of filtrosPorRadio(pedidos)) {
+      const caja = ampliada(c, radio);
+      for (const filtro of filtros) lineas.push(`  nwr${filtro}${caja};`);
+    }
   }
   // timeout y maxsize bajos: el servidor admite antes las consultas pequeñas
   return `[out:json][timeout:25][maxsize:67108864];\n(\n${lineas.join("\n")}\n);\nout tags center qt;`;
@@ -147,10 +193,11 @@ export function consulta(grupo) {
 /**
  * Situa los elementos en la ruta: el punto mas cercano del trazado, su
  * kilometro (escalado a la distancia de la ruta, la del perfil) y a cuantos
- * metros queda del camino. Los que caen fuera del radio se descartan (las
- * cajas traen tambien lo que queda en sus esquinas).
+ * metros queda del camino. Los que caen fuera de la distancia de su tipo
+ * ("radios": { tipo: m }) o de un tipo no pedido se descartan (las cajas
+ * traen tambien lo que queda en sus esquinas).
  */
-export function situar(elementos, trazado, distancia, radio) {
+export function situar(elementos, trazado, distancia, radios) {
   if (trazado.length < 2) return [];
   const xy = proyector(trazado[0][0]);
   const { p, acum } = acumulada(trazado, distancia);
@@ -161,6 +208,8 @@ export function situar(elementos, trazado, distancia, radio) {
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
     const c = clasificar(e.tags);
     if (!c) continue;
+    const radio = radios[BUSQUEDA_DE[c.cat]];
+    if (!radio) continue;
     const [x, y] = xy(lat, lon);
     // cada vez que la ruta pasa cerca (ida y vuelta, o salida y llegada en el
     // mismo sitio) es una pasada: el tramo mas cercano de cada una
@@ -227,7 +276,7 @@ export function sinRepetir(lista, yaEnRuta) {
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Una consulta a un servidor: los elementos, o un ErrorCerca. */
-async function pedir(servidor, grupo, senal) {
+async function pedir(servidor, grupo, pedidos, senal) {
   const control = new AbortController();
   const cortar = () => control.abort();
   if (senal) senal.addEventListener("abort", cortar, { once: true });
@@ -238,7 +287,7 @@ async function pedir(servidor, grupo, senal) {
       r = await fetch(servidor, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
-        body: "data=" + encodeURIComponent(consulta(grupo)),
+        body: "data=" + encodeURIComponent(consulta(grupo, pedidos)),
         signal: control.signal,
       });
     } catch (e) {
@@ -275,7 +324,7 @@ async function pedirGrupo(grupo, ctx, senal) {
   const errores = [];
   for (let intento = 0; intento < ctx.servidores.length; intento++) {
     try {
-      return await pedir(ctx.servidores[0], grupo, senal);
+      return await pedir(ctx.servidores[0], grupo, ctx.pedidos, senal);
     } catch (e) {
       if (e.motivo === "cancelado") throw e;
       errores.push(e);
@@ -296,12 +345,12 @@ async function pedirGrupo(grupo, ctx, senal) {
  * sigue con el resto y lo devuelve en "fallos" ({ desde, hasta } en metros);
  * con dos tramos seguidos sin salir, da los demás por perdidos sin insistir.
  */
-export async function buscar({ trazado, distancia, radio, yaEnRuta, senal, alAvanzar }) {
+export async function buscar({ trazado, distancia, pedidos, yaEnRuta, senal, alAvanzar }) {
   const lista = [];
   const fallos = [];
   let ultimoError = null, seguidos = 0;
-  const ctx = { servidores: SERVIDORES.slice(), limite: CAJAS_POR_CONSULTA };
-  const gs = grupos(cajas(trazado, distancia, radio));
+  const ctx = { servidores: SERVIDORES.slice(), limite: CAJAS_POR_CONSULTA, pedidos };
+  const gs = grupos(cajas(trazado, distancia));
   for (let i = 0; i < gs.length; i++) {
     const tramo = { desde: gs[i][0].desde, hasta: gs[i][gs[i].length - 1].hasta };
     if (seguidos >= 2) { fallos.push(tramo); continue; }
@@ -327,7 +376,8 @@ export async function buscar({ trazado, distancia, radio, yaEnRuta, senal, alAva
   // un elemento puede salir en dos cajas
   const vistos = new Set();
   const unicos = lista.filter((e) => (vistos.has(e.type + e.id) ? false : vistos.add(e.type + e.id)));
-  return { sitios: sinRepetir(situar(unicos, trazado, distancia, radio), yaEnRuta), fallos: juntos };
+  const radios = Object.fromEntries(pedidos.map((q) => [q.tipo, q.radio]));
+  return { sitios: sinRepetir(situar(unicos, trazado, distancia, radios), yaEnRuta), fallos: juntos };
 }
 
 export class ErrorCerca extends Error {
@@ -349,12 +399,14 @@ export function textoError(e) {
 }
 
 // ------------------------------------------------------------- cache
-/** Una huella corta de la ruta y el radio, para la cache. */
-export function huella(trazado, distancia, radio) {
+/** Una huella corta de la ruta, para la cache. */
+export function huella(trazado, distancia) {
   const n = trazado.length;
   const muestra = [0, Math.floor(n / 4), Math.floor(n / 2), Math.floor((3 * n) / 4), n - 1].map((i) => trazado[i].map((x) => x.toFixed(4)).join(","));
-  return [Math.round(distancia), n, radio, ...muestra].join("|");
+  return [Math.round(distancia), n, ...muestra].join("|");
 }
+/** La clave de un tipo a una distancia en una ruta. */
+export const claveDe = (ruta, tipo, radio) => `${ruta}#${tipo}@${radio}`;
 
 function leerCache() {
   try { return JSON.parse(localStorage.getItem(CLAVE_CACHE) || "[]") || []; } catch (e) { return []; }
@@ -363,13 +415,13 @@ function leerCache() {
 export function deCache(clave) {
   const ahora = Date.now();
   const e = leerCache().find((x) => x.clave === clave && ahora - x.fecha < DIAS_CACHE * 86400000);
-  // lo guardado por la versión que también buscaba bares: solo lo que se busca ahora
-  return e ? { sitios: e.sitios.filter((s) => CATEGORIAS[s.cat]), fecha: e.fecha } : null;
+  return e ? { sitios: e.sitios, fecha: e.fecha } : null;
 }
 
 export function aCache(clave, sitios) {
   const ahora = Date.now();
-  const resto = leerCache().filter((x) => x.clave !== clave && ahora - x.fecha < DIAS_CACHE * 86400000);
+  // las de versiones anteriores (sin "#tipo@") ya no sirven
+  const resto = leerCache().filter((x) => x.clave !== clave && /#\w+@\d+$/.test(x.clave) && ahora - x.fecha < DIAS_CACHE * 86400000);
   const lista = [{ clave, fecha: ahora, sitios }, ...resto].slice(0, MAX_CACHE);
   try { localStorage.setItem(CLAVE_CACHE, JSON.stringify(lista)); } catch (e) {
     try { localStorage.setItem(CLAVE_CACHE, JSON.stringify(lista.slice(0, 1))); } catch (e2) {}

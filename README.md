@@ -496,14 +496,19 @@ recuperarlo la próxima vez (botón «Olvidar» para borrarlo).
   cambian la salida, el ritmo o las paradas, avisa de que el plan ha quedado
   anticuado.
 - **Agua y comida en el camino** (`assets/cerca.js`): al cargar la ruta
-  se busca solo en OpenStreetMap, con Overpass, fuentes, grifos y manantiales,
-  tiendas (súper, ultramarinos, panadería) y gasolineras a menos de 100 (por
-  defecto), 300, 500 m o 1 km del trazado. Bares, cafeterías y restaurantes no
-  se buscan: son muchos más en los pueblos y hacían la consulta más pesada.
+  se busca solo en OpenStreetMap, con Overpass, cerca del trazado. Cada tipo
+  tiene su casilla y su distancia (100, 300, 500 m o 1 km), guardadas en el
+  navegador: **fuentes** (fuentes, grifos y manantiales) a 300 m, **tiendas**
+  (súper, ultramarinos, panadería) y **gasolineras** a 100 m, y **bares**
+  (bares, cafeterías y restaurantes) apagados, a 100 m si se encienden: en los
+  pueblos son muchos y hacen la consulta más pesada. Cada tipo se guarda por
+  separado (ruta, tipo y distancia), así que encender uno o cambiar su
+  distancia solo pide ese, y apagarlo lo quita al momento sin pedir nada.
   **La consulta va por cajas, no con `around`:** con cientos de puntos de
   línea, el servidor tenía que medir la distancia de cada candidato y en rutas
   largas se pasaba de tiempo. Ahora la ruta se cubre con cajas de unos 4 km
-  de ruta (ampliadas por el radio), 10 por consulta (unos 40 km, 3,5 KB), que
+  de ruta (ampliadas por la distancia de cada tipo; los tipos a la misma
+  distancia van en un solo filtro), 10 por consulta (unos 40 km), que
   Overpass resuelve con su índice espacial, y la distancia exacta se calcula
   en el navegador. Si un servidor tarda, está saturado o falla, la misma
   consulta va al siguiente de los que sugiere overpass-turbo
@@ -517,13 +522,13 @@ recuperarlo la próxima vez (botón «Olvidar» para borrarlo).
   `amenity=drinking_water` o `water_point`, y grifos, fuentes o manantiales
   con `drinking_water=yes`; el resto de fuentes y manantiales salen como «sin
   confirmar»; con `drinking_water=no`, privados o en desuso, no salen. Los
-  repetidos (la misma tienda como punto y como edificio) y lo que ya trae la ruta
+  repetidos (el mismo bar como punto y como edificio) y lo que ya trae la ruta
   se quitan. Salen en una lista con filtros por tipo y en el mapa (iconos
   huecos, más pequeños que los del plan); tocando uno se abre su ficha con
-  «Añadir al plan» (rellenar agua 5 min, avituallamiento 10), en cada
-  pasada. Lo encontrado se guarda 7 días en el
-  navegador por ruta y distancia («Olvidar» también lo borra) y no se vuelve a
-  pedir; «Buscar otra vez» lo repite.
+  «Añadir al plan» (rellenar agua 5 min, avituallamiento o parada corta 10,
+  desayuno o comida 30 en los bares), en cada pasada. Lo encontrado se guarda 7 días en el
+  navegador («Olvidar» también lo borra) y no se vuelve a pedir; «Buscar otra
+  vez» repite todos los tipos encendidos.
 - **Tiempo en ruta:** la misma petición a Open-Meteo trae la temperatura a
   2 m, la probabilidad de lluvia y la salida y puesta del sol. Cada punto del
   recorrido toma la de su hora de paso: rango de temperatura, lluvia máxima,

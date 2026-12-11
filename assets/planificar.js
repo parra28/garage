@@ -195,7 +195,6 @@ async function iniciar(conf) {
     sol: null, // { sale: [ms], pone: [ms] } de cada día de la previsión
     tiempo: null, // { temp: [], lluvia: [], noche: [] } por punto del perfil, a la hora de paso
     cerca: null, // { sitios, fecha, radio }: agua y comida de OpenStreetMap cerca de la ruta
-    cercaOcultas: new Set(), // categorías que no se enseñan
     capaCerca: null,
   };
   let contador = 0;
@@ -1136,11 +1135,13 @@ async function iniciar(conf) {
   });
 
   // ---------------------------------------------- agua y comida en el camino
-  // Fuentes, tiendas y gasolineras de OpenStreetMap cerca de la ruta
-  // (cerca.js). Se buscan al pulsar el botón y se guardan 7 días por ruta y
-  // distancia; aquí se pintan en la lista, en el mapa y en la hoja de detalle.
+  // Fuentes, tiendas, gasolineras y bares de OpenStreetMap cerca de la ruta
+  // (cerca.js), cada tipo con su casilla y su distancia (guardadas en el
+  // navegador). Se buscan solos al cargar la ruta o cambiar los ajustes, solo
+  // lo que no esté ya guardado, y se pintan en la lista, el mapa y la hoja.
+  const CLAVE_CERCA = "garaje-plan-cerca-ajustes";
   const ICONO_GASOLINERA = trazo("M5 20.5V5a1.5 1.5 0 0 1 1.5-1.5h6A1.5 1.5 0 0 1 14 5v15.5M3.5 20.5h12M5 10h9M14 8.5l3 2.5v6.5a1.5 1.5 0 0 0 3 0V9l-2.5-2.5");
-  const ICONOS_CERCA = { agua: TP.fuente.icono, dudosa: TP.fuente.icono, tienda: TP.tienda.icono, gasolinera: ICONO_GASOLINERA };
+  const ICONOS_CERCA = { agua: TP.fuente.icono, dudosa: TP.fuente.icono, tienda: TP.tienda.icono, gasolinera: ICONO_GASOLINERA, bar: TP.desayuno.icono };
   const svgCerca = (cat, tam) => `<svg class="cerca-icono es-${cat}" viewBox="0 0 24 24"${tam ? ` width="${tam}" height="${tam}"` : ""} aria-hidden="true">${ICONOS_CERCA[cat]}</svg>`;
   const nombreSitio = (s) => s.nombre || s.generico;
   const sitioPorId = (id) => (estado.cerca ? estado.cerca.sitios.find((s) => s.id === id) : null);
@@ -1152,61 +1153,104 @@ async function iniciar(conf) {
     const otras = pasosDe(s).slice(1).map((q) => decimal(q.metros / 1000));
     return otras.length ? `también en el km ${otras.join(" y ")}` : "";
   };
-  const radioCerca = () => parseInt($("plan-cerca-radio").value, 10) || cerca.RADIO_POR_DEFECTO;
-  const claveCerca = (radio) => cerca.huella(estado.analisis.trazado, estado.analisis.distancia, radio);
-  let buscandoCerca = null; // { clave, control, paso, pasos } de la búsqueda en marcha
-  const cercaAutomatica = new Set(); // claves ya buscadas solas: no se repite en bucle si falla
+  const distanciaTexto = (m) => (m < 1000 ? `${m} m` : `${decimal(m / 1000)} km`);
+  const listaY = (xs) => (xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " y " + xs[xs.length - 1]);
+
+  /** Qué buscar y a qué distancia: lo guardado o lo de por defecto. */
+  function leerAjustesCerca() {
+    const g = leer(CLAVE_CERCA) || {};
+    const res = {};
+    for (const [k, b] of Object.entries(cerca.BUSQUEDAS)) {
+      const x = g[k] || {};
+      res[k] = { activo: typeof x.activo === "boolean" ? x.activo : b.activo, radio: cerca.RADIOS.includes(x.radio) ? x.radio : b.radio };
+    }
+    return res;
+  }
+  let ajustesCerca = leerAjustesCerca();
+  const pedidosActivos = () => Object.entries(ajustesCerca).filter(([, a]) => a.activo).map(([tipo, a]) => ({ tipo, radio: a.radio }));
+  const rutaCerca = () => cerca.huella(estado.analisis.trazado, estado.analisis.distancia);
+  const claveTipo = (q) => cerca.claveDe(rutaCerca(), q.tipo, q.radio);
+
+  let buscandoCerca = null; // { clave, control, paso, pasos, pedidos } de la búsqueda en marcha
+  const cercaAutomatica = new Set(); // lo ya buscado solo en esta visita: no se repite en bucle si falla
+  let errorCerca = "";
 
   /**
-   * Al cargar una ruta o cambiar la distancia: lo guardado, si lo hay; si no,
-   * se busca solo (una vez por ruta y distancia en esta visita).
+   * Junta lo de cada tipo activo: lo recién buscado ("nuevo") o lo guardado.
+   * Los tipos sin nada guardado quedan en "pendientes".
+   */
+  function combinarCerca(nuevo) {
+    const sitios = [], pendientes = [];
+    let fecha = Infinity;
+    for (const q of pedidosActivos()) {
+      if (nuevo && nuevo.pedidos.some((x) => x.tipo === q.tipo && x.radio === q.radio)) {
+        sitios.push(...nuevo.sitios.filter((s) => cerca.BUSQUEDA_DE[s.cat] === q.tipo));
+        fecha = Math.min(fecha, nuevo.fecha);
+        continue;
+      }
+      const c = cerca.deCache(claveTipo(q));
+      if (c) { sitios.push(...c.sitios); fecha = Math.min(fecha, c.fecha); }
+      else pendientes.push(q);
+    }
+    sitios.sort((a, b) => a.metros - b.metros);
+    return { sitios, fecha: Number.isFinite(fecha) ? fecha : null, pendientes, fallos: nuevo ? nuevo.fallos : [] };
+  }
+
+  /**
+   * Al cargar una ruta o cambiar los ajustes: lo guardado y, si falta algún
+   * tipo, se busca solo ese (una vez por ruta y ajustes en esta visita).
    */
   function cercaGuardada() {
     if (!estado.analisis) return;
-    const radio = radioCerca();
-    const clave = claveCerca(radio);
-    const c = cerca.deCache(clave);
+    const c = combinarCerca(estado.cerca && estado.cerca.recien);
+    estado.cerca = c;
+    const clave = rutaCerca() + JSON.stringify(c.pendientes);
     if (buscandoCerca && buscandoCerca.clave !== clave) { buscandoCerca.control.abort(); buscandoCerca = null; }
-    estado.cerca = c ? { sitios: c.sitios, fecha: c.fecha, radio, fallos: [] } : null;
+    errorCerca = "";
     pintarCerca();
     pintarCercaMapa();
-    if (!c && !cercaAutomatica.has(clave)) {
+    if (c.pendientes.length && !cercaAutomatica.has(clave)) {
       cercaAutomatica.add(clave);
-      buscarCerca();
+      buscarCerca(c.pendientes);
     }
   }
 
-  async function buscarCerca() {
+  async function buscarCerca(pedidos) {
     const a = estado.analisis;
     if (!a) return;
-    const radio = radioCerca();
-    const clave = claveCerca(radio);
+    pedidos = pedidos || pedidosActivos();
+    if (!pedidos.length) return;
+    const clave = rutaCerca() + JSON.stringify(pedidos);
     if (buscandoCerca && buscandoCerca.clave === clave) return;
-    // otra ruta u otra distancia: la búsqueda anterior ya no sirve
     if (buscandoCerca) buscandoCerca.control.abort();
-    const yo = { clave, control: new AbortController(), paso: 0, pasos: 0 };
+    const yo = { clave, control: new AbortController(), paso: 0, pasos: 0, pedidos };
     buscandoCerca = yo;
+    errorCerca = "";
     pintarCerca();
+    const ruta = rutaCerca();
     try {
       const { sitios, fallos } = await cerca.buscar({
         trazado: a.trazado,
         distancia: a.distancia,
-        radio,
+        pedidos,
         yaEnRuta: estado.waypoints.filter((w) => CON_AGUA.includes(w.tipo)),
         senal: yo.control.signal,
         alAvanzar: (i, n) => { yo.paso = i; yo.pasos = n; if (buscandoCerca === yo) pintarCerca(); },
       });
+      // cada tipo por su lado (también los vacíos); a medias no se guarda
+      if (!fallos.length) for (const q of pedidos) cerca.aCache(cerca.claveDe(ruta, q.tipo, q.radio), sitios.filter((s) => cerca.BUSQUEDA_DE[s.cat] === q.tipo));
       if (buscandoCerca !== yo) return;
-      // a medias no se guarda: la próxima vez se vuelve a buscar entero
-      if (!fallos.length) cerca.aCache(clave, sitios);
       buscandoCerca = null;
-      if (estado.analisis && claveCerca(radio) === clave) estado.cerca = { sitios, fecha: Date.now(), radio, fallos };
+      if (estado.analisis && rutaCerca() === ruta) {
+        const nuevo = { sitios, pedidos, fallos, fecha: Date.now() };
+        estado.cerca = Object.assign(combinarCerca(nuevo), { recien: fallos.length ? nuevo : null });
+      }
       pintarCerca();
       pintarCercaMapa();
     } catch (e) {
       if (buscandoCerca !== yo) return;
       buscandoCerca = null;
-      if (e.motivo !== "cancelado") pintarCerca(cerca.textoError(e));
+      if (e.motivo !== "cancelado") { errorCerca = cerca.textoError(e); pintarCerca(); }
     }
   }
 
@@ -1216,39 +1260,66 @@ async function iniciar(conf) {
     return "el " + F_DIA.format(d).replace(".", "") + " a las " + hora(ms);
   }
 
-  function pintarCerca(error) {
+  /** Las casillas y distancias de cada tipo. */
+  function pintarTiposCerca() {
+    const caja = $("plan-cerca-tipos");
+    caja.innerHTML = Object.entries(cerca.BUSQUEDAS)
+      .map(([k, b]) => {
+        const a = ajustesCerca[k];
+        const cat = b.cats[0];
+        return `<div class="plan-cerca-tipo${a.activo ? "" : " es-apagado"}">
+        <label class="plan-cerca-activo"><input type="checkbox" data-cerca-activo="${k}"${a.activo ? " checked" : ""}>${svgCerca(cat)}<span>${b.etiqueta}</span><span class="plan-cerca-n" data-cerca-n="${k}"></span></label>
+        <select data-cerca-radio="${k}" aria-label="Distancia a la ruta para ${b.etiqueta.toLowerCase()}"${a.activo ? "" : " disabled"}>${cerca.RADIOS.map((r) => `<option value="${r}"${r === a.radio ? " selected" : ""}>a ${distanciaTexto(r)}</option>`).join("")}</select>
+      </div>`;
+      })
+      .join("");
+  }
+
+  function pintarCerca() {
     const caja = $("plan-cerca-resultado");
     const boton = $("plan-cerca-boton");
     if (!caja || !boton) return;
-    boton.disabled = !estado.analisis || !!buscandoCerca;
-    boton.hidden = !estado.analisis || (!estado.cerca && !error && !buscandoCerca);
+    const activos = pedidosActivos();
+    const c = estado.cerca;
+    // cuántos de cada tipo, al lado de su casilla
+    document.querySelectorAll("[data-cerca-n]").forEach((el) => {
+      const k = el.dataset.cercaN;
+      const hay = c && ajustesCerca[k].activo && !c.pendientes.some((q) => q.tipo === k);
+      el.textContent = hay ? String(c.sitios.filter((s) => cerca.BUSQUEDA_DE[s.cat] === k).length) : "";
+    });
+    boton.disabled = !estado.analisis || !!buscandoCerca || !activos.length;
+    boton.hidden = !estado.analisis || !activos.length || (!buscandoCerca && !errorCerca && (!c || c.pendientes.length === activos.length));
     boton.textContent = buscandoCerca ? "Buscando…" : "Buscar otra vez";
     if (!estado.analisis) { caja.innerHTML = ""; return; }
+    if (!activos.length) { caja.innerHTML = `<p class="plan-ayuda">Marca al menos un tipo para buscarlo cerca de la ruta.</p>`; return; }
+    let cabeza = "";
     if (buscandoCerca) {
       const n = buscandoCerca.pasos;
-      caja.innerHTML = `<p class="plan-ayuda plan-cerca-buscando">Buscando fuentes, tiendas y gasolineras en OpenStreetMap…${n > 1 ? ` (tramo ${buscandoCerca.paso + 1} de ${n})` : ""}</p>`;
-      return;
+      const que = listaY(buscandoCerca.pedidos.map((q) => cerca.BUSQUEDAS[q.tipo].etiqueta.toLowerCase()));
+      cabeza = `<p class="plan-ayuda plan-cerca-buscando">Buscando ${que} en OpenStreetMap…${n > 1 ? ` (tramo ${buscandoCerca.paso + 1} de ${n})` : ""}</p>`;
+    } else if (errorCerca) {
+      cabeza = `<p class="plan-alerta">${esc(errorCerca)}</p>`;
     }
-    if (error) { caja.innerHTML = `<p class="plan-alerta">${esc(error)}</p>`; return; }
-    const c = estado.cerca;
-    if (!c) { caja.innerHTML = ""; return; }
+    if (!c || !c.fecha) { caja.innerHTML = cabeza; return; }
     const fallos = (c.fallos || []).length
       ? `<p class="plan-alerta">No se ha podido buscar ${c.fallos.map((f) => `del km ${decimal(f.desde / 1000)} al ${decimal(f.hasta / 1000)}`).join(", ")}: los servidores de OpenStreetMap no han contestado. Pulsa «Buscar otra vez» dentro de un rato.</p>`
       : "";
     const pie = `${fallos}<p class="plan-cerca-pie">Buscado ${cuandoSeBusco(c.fecha)} · datos © colaboradores de OpenStreetMap</p>`;
+    const buscados = activos.filter((q) => !c.pendientes.some((x) => x.tipo === q.tipo));
     if (!c.sitios.length) {
-      caja.innerHTML = `<p>OpenStreetMap no tiene fuentes, tiendas ni gasolineras a menos de ${entero(c.radio)} m de la ruta.${c.radio < 1000 ? " Prueba con más distancia." : ""}</p>${pie}`;
+      const nada = listaY(buscados.map((q) => `${cerca.BUSQUEDAS[q.tipo].etiqueta.toLowerCase()} a menos de ${distanciaTexto(q.radio)}`));
+      caja.innerHTML = `${cabeza}<p>OpenStreetMap no tiene ${nada} de la ruta.${buscados.some((q) => q.radio < 1000) ? " Prueba con más distancia." : ""}</p>${pie}`;
       return;
     }
-    const cats = Object.keys(cerca.CATEGORIAS).filter((k) => c.sitios.some((s) => s.cat === k));
-    const cuenta = (k) => c.sitios.filter((s) => s.cat === k).length;
-    const filtros = cats
-      .map((k) => {
-        const n = cuenta(k), pl = cerca.CATEGORIAS[k].plural;
-        return `<button type="button" class="plan-cerca-filtro es-${k}" data-filtro="${k}" aria-pressed="${!estado.cercaOcultas.has(k)}">${svgCerca(k)}${n} ${n === 1 ? pl[0] : pl[1]}</button>`;
+    const resumen = buscados
+      .map((q) => {
+        const b = cerca.BUSQUEDAS[q.tipo];
+        const n = c.sitios.filter((s) => cerca.BUSQUEDA_DE[s.cat] === q.tipo).length;
+        const pl = cerca.CATEGORIAS[b.cats[0]].plural;
+        const dudosas = q.tipo === "agua" ? c.sitios.filter((s) => s.cat === "dudosa").length : 0;
+        return `<span>${svgCerca(b.cats[0])}<b>${n}</b> ${n === 1 ? pl[0] : pl[1]}${dudosas ? ` (${dudosas} sin confirmar)` : ""} <small>a ${distanciaTexto(q.radio)}</small></span>`;
       })
       .join("");
-    const visibles = c.sitios.filter((s) => !estado.cercaOcultas.has(s.cat));
     const fila = (s) => {
       const t = horaEn(s.metros);
       return `<li><button type="button" class="plan-cerca-sitio" data-sitio="${esc(s.id)}">
@@ -1258,26 +1329,23 @@ async function iniciar(conf) {
         ${enElPlan(s) ? '<span class="plan-cerca-en-plan">En el plan</span>' : ""}
       </button></li>`;
     };
-    caja.innerHTML = `<p class="plan-cerca-resumen">A menos de ${entero(c.radio)} m de la ruta:</p>
-      <div class="plan-cerca-filtros">${filtros}</div>
-      ${visibles.length ? `<ul class="plan-cerca-lista">${visibles.map(fila).join("")}</ul>` : `<p class="plan-ayuda">Has ocultado todos los tipos: toca uno para verlo.</p>`}
+    caja.innerHTML = `${cabeza}<p class="plan-cerca-resumen">${resumen}</p>
+      <ul class="plan-cerca-lista">${c.sitios.map(fila).join("")}</ul>
       ${pie}`;
   }
 
   function pintarCercaMapa() {
     const GM = window.GarajeMapa;
     if (estado.capaCerca) { try { estado.capaCerca.remove(); } catch (e) {} estado.capaCerca = null; }
-    if (!GM || GM.tipo !== "ruta" || !GM.mapa || !estado.cerca || !window.L) return;
+    if (!GM || GM.tipo !== "ruta" || !GM.mapa || !estado.cerca || !estado.cerca.sitios.length || !window.L) return;
     const capa = L.layerGroup();
-    estado.cerca.sitios
-      .filter((s) => !estado.cercaOcultas.has(s.cat))
-      .forEach((s) => {
-        const icono = L.divIcon({ className: "", html: `<div class="cerca-mapa es-${s.cat}">${svgCerca(s.cat, 11)}</div>`, iconSize: [18, 18], iconAnchor: [9, 9] });
-        L.marker([s.lat, s.lon], { icon: icono, zIndexOffset: 300, keyboard: false })
-          .addTo(capa)
-          .bindTooltip(`<b>${esc(nombreSitio(s))}</b>${s.nombre ? " · " + esc(s.generico) : ""}${s.cat === "dudosa" ? " · sin confirmar" : ""}<br>km ${decimal(s.metros / 1000)} · ${desvioTexto(s)}${otrasPasadas(s) ? "<br>" + otrasPasadas(s) : ""}`)
-          .on("click", (ev) => { L.DomEvent.stopPropagation(ev); abrirSitio(s.id); });
-      });
+    estado.cerca.sitios.forEach((s) => {
+      const icono = L.divIcon({ className: "", html: `<div class="cerca-mapa es-${s.cat}">${svgCerca(s.cat, 11)}</div>`, iconSize: [18, 18], iconAnchor: [9, 9] });
+      L.marker([s.lat, s.lon], { icon: icono, zIndexOffset: 300, keyboard: false })
+        .addTo(capa)
+        .bindTooltip(`<b>${esc(nombreSitio(s))}</b>${s.nombre ? " · " + esc(s.generico) : ""}${s.cat === "dudosa" ? " · sin confirmar" : ""}<br>km ${decimal(s.metros / 1000)} · ${desvioTexto(s)}${otrasPasadas(s) ? "<br>" + otrasPasadas(s) : ""}`)
+        .on("click", (ev) => { L.DomEvent.stopPropagation(ev); abrirSitio(s.id); });
+    });
     capa.addTo(GM.mapa);
     estado.capaCerca = capa;
   }
@@ -1298,6 +1366,7 @@ async function iniciar(conf) {
     const botones = [];
     pasos.forEach((q) => {
       botones.push(`<button type="button" data-parar="${C.parada}" data-minutos="${C.minutos}" data-metros="${q.metros}" data-desvio="${q.desvio}">${svgCerca(s.cat)}${C.accion}${enKm(q)} <small>${C.minutos} min</small></button>`);
+      if (s.cat === "bar") botones.push(`<button type="button" data-parar="desayuno" data-minutos="30" data-metros="${q.metros}" data-desvio="${q.desvio}"><svg viewBox="0 0 24 24" aria-hidden="true">${TIPOS.desayuno.icono}</svg>Desayuno o comida${enKm(q)} <small>30 min</small></button>`);
     });
     const notas = s.notas.slice();
     if (s.cat === "dudosa") notas.unshift("OpenStreetMap no dice si el agua es potable (puede ser una fuente de adorno o un manantial): confírmalo antes de contar con ella");
@@ -1318,20 +1387,32 @@ async function iniciar(conf) {
     anadir(TIPOS[tipo] ? tipo : "avituallamiento", metros, nota, { minutos, osm: s.id });
   }
 
-  $("plan-cerca-boton").addEventListener("click", buscarCerca);
-  $("plan-cerca-radio").addEventListener("change", cercaGuardada);
+  pintarTiposCerca();
+  // varios cambios seguidos (marcar dos tipos) van en una sola búsqueda
+  let esperaCerca = null;
+  $("plan-cerca-tipos").addEventListener("change", (e) => {
+    const t = e.target;
+    const k = t.dataset.cercaActivo || t.dataset.cercaRadio;
+    if (!k || !ajustesCerca[k]) return;
+    if (t.dataset.cercaActivo) ajustesCerca[k].activo = t.checked;
+    else ajustesCerca[k].radio = parseInt(t.value, 10);
+    guardar(CLAVE_CERCA, ajustesCerca);
+    const fila = t.closest(".plan-cerca-tipo");
+    fila.classList.toggle("es-apagado", !ajustesCerca[k].activo);
+    fila.querySelector("select").disabled = !ajustesCerca[k].activo;
+    if (estado.cerca) estado.cerca.recien = null;
+    // al quitar un tipo se ve al momento; al añadir o cambiar distancia, se busca
+    const c = estado.analisis ? combinarCerca() : null;
+    if (c) { estado.cerca = Object.assign(c, { fallos: [] }); pintarCerca(); pintarCercaMapa(); }
+    clearTimeout(esperaCerca);
+    esperaCerca = setTimeout(cercaGuardada, 600);
+  });
+  $("plan-cerca-boton").addEventListener("click", () => {
+    const pedidos = pedidosActivos();
+    cercaAutomatica.add(rutaCerca() + JSON.stringify(pedidos));
+    buscarCerca(pedidos);
+  });
   $("plan-cerca-resultado").addEventListener("click", (e) => {
-    const f = e.target.closest("[data-filtro]");
-    if (f) {
-      const k = f.dataset.filtro;
-      if (estado.cercaOcultas.has(k)) estado.cercaOcultas.delete(k);
-      else estado.cercaOcultas.add(k);
-      pintarCerca();
-      pintarCercaMapa();
-      const otra = $("plan-cerca-resultado").querySelector(`[data-filtro="${k}"]`);
-      if (otra) otra.focus();
-      return;
-    }
     const b = e.target.closest("[data-sitio]");
     if (b) abrirSitio(b.dataset.sitio);
   });
