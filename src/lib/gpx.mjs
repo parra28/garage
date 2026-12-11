@@ -44,11 +44,14 @@ function unescapeXml(s) {
 /**
  * Extrae los puntos del track y los waypoints de un GPX.
  * Tolera: varios <trkseg>, varios <trk>, atributos en cualquier orden,
- * <trkpt> auto-cerrados y puntos sin <ele>.
+ * <trkpt> auto-cerrados y puntos sin <ele>. Si el GPX no trae track sino
+ * una ruta (<rte> con <rtept>, como exportan algunos planificadores), usa
+ * los puntos de la ruta.
  */
 export function parseGpx(xml) {
   const points = [];
-  const re = /<trkpt\b([^>]*?)(?:\/>|>([\s\S]*?)<\/trkpt>)/gi;
+  const etiqueta = /<trkpt\b/i.test(xml) ? "trkpt" : "rtept";
+  const re = new RegExp(`<${etiqueta}\\b([^>]*?)(?:\\/>|>([\\s\\S]*?)<\\/${etiqueta}>)`, "gi");
   let m;
   while ((m = re.exec(xml)) !== null) {
     const lat = parseFloat(attr(m[1], "lat"));
@@ -84,7 +87,7 @@ export function parseGpx(xml) {
     });
   }
 
-  const trkName = (xml.match(/<trk[^>]*>[\s\S]*?<name[^>]*>([\s\S]*?)<\/name>/i) || [])[1];
+  const trkName = (xml.match(/<(?:trk|rte)[^>]*>[\s\S]*?<name[^>]*>([\s\S]*?)<\/name>/i) || [])[1];
   const metaName = (xml.match(/<metadata[^>]*>[\s\S]*?<name[^>]*>([\s\S]*?)<\/name>/i) || [])[1];
 
   return {

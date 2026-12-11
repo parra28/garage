@@ -97,10 +97,10 @@
    * Pide la previsión de todos los puntos en una sola consulta. Devuelve las
    * horas y, para cada punto, { vel: [...], dir: [...], rachas: [...] }.
    */
-  function prevision(puntos, listo) {
+  function prevision(puntos, dias, listo) {
     var lat = puntos.map(function (p) { return p[0].toFixed(3); }).join(",");
     var lon = puntos.map(function (p) { return p[1].toFixed(3); }).join(",");
-    var clave = "garaje-viento:" + lat + ":" + lon;
+    var clave = "garaje-viento:" + dias + ":" + lat + ":" + lon;
     try {
       var guardado = JSON.parse(sessionStorage.getItem(clave) || "null");
       if (guardado && Date.now() - guardado.cuando < MEDIA_HORA) return listo(null, guardado.datos);
@@ -109,7 +109,7 @@
     var url =
       API + "?latitude=" + lat + "&longitude=" + lon +
       "&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m" +
-      "&wind_speed_unit=kmh&timeformat=unixtime&forecast_days=3&timezone=" + encodeURIComponent(ZONA);
+      "&wind_speed_unit=kmh&timeformat=unixtime&forecast_days=" + dias + "&timezone=" + encodeURIComponent(ZONA);
     fetch(url)
       .then(function (r) {
         if (!r.ok) throw new Error("HTTP " + r.status);
@@ -280,7 +280,7 @@
     var deslizadores = [ctl.rango].concat(opciones.deslizadores || []);
     var etiquetas = [ctl.hora].concat(opciones.etiquetas || []);
 
-    prevision(m.puntos, function (error, datos) {
+    prevision(m.puntos, opciones.dias || 3, function (error, datos) {
       if (error) {
         ctl.sinDatos();
         if (opciones.alFallar) opciones.alFallar(error);
@@ -358,6 +358,7 @@
 
       campo.mostrar(true);
       elegir(inicio);
+      if (opciones.alCargar) opciones.alCargar({ elegir: elegir, horas: horas, inicio: inicio, maximo: maximo, viento: viento });
     });
   }
 
@@ -380,14 +381,20 @@
     };
     var lineas = L.layerGroup();
     var verLineas = true;
+    // el planificador pone su propio horario de paso (modelo de potencia y
+    // paradas) y 7 días de previsión; la ficha de ruta, una media fija
+    var plan = r.plan || {};
 
     vientoEnMapa(r.mapa, r.linea.getBounds().pad(0.35), {
+      dias: plan.dias || 3,
       deslizadores: [document.getElementById("viento-hora")],
       etiquetas: [document.getElementById("viento-hora-texto")],
-      horasDeMargen: Math.ceil(total / vel / 3600),
-      alFallar: function () {
+      horasDeMargen: plan.duracionHoras ? Math.ceil(plan.duracionHoras()) : Math.ceil(total / vel / 3600),
+      alCargar: plan.alCargar,
+      alFallar: function (e) {
         resumen.textContent = "No se ha podido cargar la previsión del viento. Prueba a recargar la página dentro de un rato.";
         panel.classList.add("sin-datos");
+        if (plan.alFallar) plan.alFallar(e);
       },
       alVer: function (si) {
         verLineas = si;
@@ -395,9 +402,12 @@
         else r.mapa.removeLayer(lineas);
       },
       alCambiar: function (iSalida, viento, horas) {
+        // segundos desde la salida hasta cada punto del perfil, si los da el plan
+        var segundos = plan.tiempoDePaso ? plan.tiempoDePaso(iSalida, viento, horas) : null;
         // el viento de cada tramo, a la hora a la que pasarías por él
-        function vientoEn(p, metros) {
-          var h = Math.min(horas.length - 1, iSalida + Math.floor(metros / vel / 3600 + 0.5));
+        function vientoEn(p, metros, i) {
+          var s = segundos ? segundos[i] : metros / vel;
+          var h = Math.min(horas.length - 1, iSalida + Math.floor(s / 3600 + 0.5));
           return viento(p[3], p[4], h);
         }
         lineas.clearLayers();
@@ -409,7 +419,7 @@
           var a = perfil[i - 1], b = perfil[i];
           var largo = b[0] - a[0];
           if (largo <= 0) continue;
-          var w = vientoEn(b, (a[0] + b[0]) / 2);
+          var w = vientoEn(b, (a[0] + b[0]) / 2, i);
           var clase = actual ? actual.clase : "lateral";
           if (a[3] !== b[3] || a[4] !== b[4]) {
             var dif = diferencia(rumbo([a[3], a[4]], [b[3], b[4]]), w.dir);
@@ -439,7 +449,7 @@
         var suma = metros.cara + metros.lateral + metros.favor || 1;
         var pc = { cara: Math.round((metros.cara / suma) * 100), favor: Math.round((metros.favor / suma) * 100) };
         pc.lateral = 100 - pc.cara - pc.favor;
-        var w0 = vientoEn(perfil[0], 0);
+        var w0 = vientoEn(perfil[0], 0, 0);
         var media = sumaVel / suma;
         var texto =
           "En la salida, viento del <b>" + deDonde(w0.dir) + "</b> a <b>" + kmh(w0.vel) + " km/h</b>" +
@@ -452,6 +462,7 @@
         barra.innerHTML = ["cara", "lateral", "favor"]
           .map(function (c) { return pc[c] > 0 ? '<i class="v-' + c + '" style="width:' + pc[c] + '%"></i>' : ""; })
           .join("");
+        if (plan.alActualizar) plan.alActualizar(iSalida, viento, horas, segundos);
       },
     });
   }
@@ -463,13 +474,15 @@
   }
 
   // ------------------------------------------------------------ arranque
-  var hecho = false;
+  // una vez por mapa: el planificador monta uno nuevo con cada GPX
   function arrancar(r) {
-    if (hecho || !r) return;
-    hecho = true;
+    if (!r || !r.mapa || r.mapa._garajeViento) return;
+    r.mapa._garajeViento = true;
     if (r.tipo === "ruta") montarRuta(r);
     else if (r.tipo === "explorar") montarExplorar(r);
   }
+  // utilidades que comparte el planificador
+  window.GarajeViento = { rumbo: rumbo, diferencia: diferencia, deDonde: deDonde, colorDe: colorDe, LIMITE_CARA: LIMITE_CARA, LIMITE_FAVOR: LIMITE_FAVOR };
   if (window.GarajeMapa) arrancar(window.GarajeMapa);
-  else document.addEventListener("garaje:mapa", function (e) { arrancar(e.detail); });
+  document.addEventListener("garaje:mapa", function (e) { arrancar(e.detail); });
 })();

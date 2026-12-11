@@ -21,7 +21,7 @@ const FUENTES = `<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=Gochi+Hand&display=swap" rel="stylesheet">`;
 
-const LEAFLET = `<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+export const LEAFLET = `<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>`;
 
 // --------------------------------------------------------------- silueta
@@ -43,7 +43,7 @@ function pasoAltitud(rango) {
  * se parte en tramos por pendiente, que es lo que de verdad dice como es una
  * ruta, y lleva lineas de altitud y la regla de kilometros.
  */
-function silueta(perfil, { puntos = [], subidas = [], hero = false, clase = "" } = {}) {
+export function silueta(perfil, { puntos = [], subidas = [], hero = false, clase = "" } = {}) {
   const W = 1000;
   const H = 240;
   const validos = perfil.filter((p) => p[1] !== null && p[1] !== undefined);
@@ -252,7 +252,7 @@ export function scriptsMapas(rutas, base, ver) {
 
 // ---------------------------------------------------------------- piezas
 
-function dato(valor, unidad, etiqueta, { grande = false } = {}) {
+export function dato(valor, unidad, etiqueta, { grande = false } = {}) {
   if (valor === null || valor === undefined || valor === "") return "";
   return `<div class="dato${grande ? " grande" : ""}"><b>${valor}${
     unidad ? `<small>${esc(unidad)}</small>` : ""
@@ -321,6 +321,7 @@ ${FUENTES}
     <a class="marca" href="${base}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z"/></svg>${SITIO}</a>
     <nav class="navega">
       <a href="${base}rutas/"${marca("rutas")}>Rutas</a>
+      <a href="${base}planificar/"${marca("planificar")}>Planificar</a>
       <a href="${base}gimnasio/"${marca("gimnasio")}>Gimnasio</a>
     </nav>
   </div>
@@ -337,6 +338,7 @@ ${contenido}
       </div>
       <nav class="cierre-enlaces" aria-label="Secciones">
         <a href="${base}rutas/">Rutas</a>
+        <a href="${base}planificar/">Planificar</a>
         <a href="${base}gimnasio/">Gimnasio</a>
       </nav>
     </div>
@@ -616,7 +618,7 @@ export function paginaIndice({ base, rutas, zonas, ver = "" }) {
  */
 const SUBIDAS_A_LA_VISTA = 5;
 
-function bloqueSubidas(r) {
+export function bloqueSubidas(r) {
   const subidas = r.subidas || [];
   if (!r.conAltitud) return "";
   if (subidas.length === 0) {
@@ -672,6 +674,30 @@ function bloqueSubidas(r) {
   </div>`;
 }
 
+/**
+ * El panel del viento bajo el mapa: hora de salida, resumen, barra y leyenda.
+ * Lo comparten la ficha de ruta y el planificador; viento.js lo rellena.
+ */
+export function panelViento(explicacion = "") {
+  return `<section class="panel c12 viento-panel" id="viento" hidden>
+    <h2 class="titulo-panel">Viento</h2>
+    <div class="viento-hora">
+      <label for="viento-hora">Salida</label>
+      <input type="range" id="viento-hora" disabled>
+      <output id="viento-hora-texto" for="viento-hora">…</output>
+    </div>
+    <p class="viento-resumen" id="viento-resumen">Cargando la previsión…</p>
+    <div class="viento-barra" id="viento-barra" aria-hidden="true"></div>
+    <div class="viento-leyenda" aria-hidden="true">
+      <span><i class="v-cara"></i>De cara</span>
+      <span><i class="v-lateral"></i>Lateral</span>
+      <span><i class="v-favor"></i>A favor</span>
+    </div>
+    <p class="viento-pista">Para ver los km/h en cualquier punto, toca el mapa (o pasa el ratón por encima en el ordenador). El color de las flechas también los dice: de gris, flojo, a azul oscuro, más de 30 km/h.</p>
+    <p class="viento-pie">Previsión de <a href="https://open-meteo.com/" rel="noopener noreferrer" target="_blank">Open-Meteo</a> a 10 m del suelo, en una malla de puntos sobre la zona. ${explicacion} Es una previsión: en valles y cerros el viento real cambia.</p>
+  </section>`;
+}
+
 export function paginaRuta({ base, r, otras, ver = "" }) {
   const v = ver ? `?v=${ver}` : "";
   const videos = (r.videos || []).map(analizarVideo).filter(Boolean);
@@ -714,6 +740,7 @@ export function paginaRuta({ base, r, otras, ver = "" }) {
       Descargar GPX
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 20h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </a>
+    <a class="planificar-boton" href="${base}planificar/?ruta=${encodeURIComponent(r.slug)}">Planificar esta ruta<small>Viento, horario de paso y llegada con tu FTP</small></a>
     <p class="descarga-pie">${esc(r.pesoGpx)}, ${entero(r.numPuntos)} puntos. Listo para el GPS.</p>
   </section>
 
@@ -728,27 +755,13 @@ export function paginaRuta({ base, r, otras, ver = "" }) {
 
   <section class="panel ajustado c12"><div id="mapa" class="mapa"></div></section>
 
-  <section class="panel c12 viento-panel" id="viento" hidden>
-    <h2 class="titulo-panel">Viento</h2>
-    <div class="viento-hora">
-      <label for="viento-hora">Salida</label>
-      <input type="range" id="viento-hora" disabled>
-      <output id="viento-hora-texto" for="viento-hora">…</output>
-    </div>
-    <p class="viento-resumen" id="viento-resumen">Cargando la previsión…</p>
-    <div class="viento-barra" id="viento-barra" aria-hidden="true"></div>
-    <div class="viento-leyenda" aria-hidden="true">
-      <span><i class="v-cara"></i>De cara</span>
-      <span><i class="v-lateral"></i>Lateral</span>
-      <span><i class="v-favor"></i>A favor</span>
-    </div>
-    <p class="viento-pista">Para ver los km/h en cualquier punto, toca el mapa (o pasa el ratón por encima en el ordenador). El color de las flechas también los dice: de gris, flojo, a azul oscuro, más de 30 km/h.</p>
-    <p class="viento-pie">Previsión de <a href="https://open-meteo.com/" rel="noopener noreferrer" target="_blank">Open-Meteo</a> a 10 m del suelo, en una malla de puntos sobre la zona. Las flechas del mapa dan el viento a la hora elegida; los colores de la ruta, el de la hora a la que pasarías por cada tramo${
+  ${panelViento(
+    `Las flechas del mapa dan el viento a la hora elegida; los colores de la ruta, el de la hora a la que pasarías por cada tramo${
       r.distancia && (r.tiempoMovimiento || r.tiempoEstimado)
         ? ` a ${decimal((r.distancia / (r.tiempoMovimiento || r.tiempoEstimado)) * 3.6)} km/h de media${r.tiempoMovimiento ? ", la de esta ruta" : ", la estimada"}`
         : ""
-    }. Es una previsión: en valles y cerros el viento real cambia.</p>
-  </section>
+    }.`
+  )}
 
   ${
     r.conAltitud
@@ -933,6 +946,104 @@ export function paginaGimnasio({ base, rutinas, ver = "" }) {
 }
 
 // ------------------------------------------------------------------- 404
+
+// ----------------------------------------------------------- planificador
+
+/**
+ * El planificador: cualquier GPX, analizado en el navegador con el mismo
+ * código que las rutas (assets/lib/*.mjs), con el viento a la hora de paso y
+ * un horario calculado con el FTP o con una media en llano. El GPX no sale
+ * del móvil de quien lo usa. Lo monta assets/planificar.js.
+ */
+export function paginaPlanificar({ base, rutas, ver = "" }) {
+  const v = ver ? `?v=${ver}` : "";
+  const opcion = (nombre, valor, texto, marcada) =>
+    `<label class="plan-opcion"><input type="radio" name="${nombre}" value="${valor}"${marcada ? " checked" : ""}><span>${texto}</span></label>`;
+  const misRutas = [...rutas].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  const datos = {
+    base,
+    ver,
+    rutas: misRutas.map((r) => ({ slug: r.slug, nombre: r.nombre, bici: r.bici })),
+  };
+
+  const contenido = `
+<div class="rejilla">
+  <section class="panel c12 cabecera-ficha">
+    ${nota("Antes de salir")}
+    <h1 class="titular">Planificar una ruta</h1>
+    <p class="sub">Carga cualquier GPX y elige cuándo sales: te dice el viento que te vas a encontrar en cada tramo, las subidas y a qué hora pasas por cada sitio. El archivo se lee en tu móvil y no se sube a ningún sitio.</p>
+  </section>
+
+  <section class="panel c5 plan-bloque">
+    <h2 class="titulo-panel"><span class="plan-paso">1</span>La ruta</h2>
+    <label class="plan-archivo" id="plan-soltar">
+      <input type="file" id="plan-gpx" accept=".gpx,application/gpx+xml,application/xml,text/xml">
+      <span class="plan-archivo-boton">Elegir GPX</span>
+      <span class="plan-archivo-pista">De Archivos, Komoot, Wikiloc, Garmin… En el ordenador también puedes arrastrarlo aquí.</span>
+    </label>
+    <label class="plan-campo">
+      <span>O una de mis rutas</span>
+      <select id="plan-mis-rutas">
+        <option value="">Elige una ruta…</option>
+        ${misRutas.map((r) => `<option value="${esc(r.slug)}">${esc(r.nombre)}</option>`).join("")}
+      </select>
+    </label>
+    <p class="plan-estado" id="plan-estado" role="status" aria-live="polite"></p>
+    <p class="plan-recordado" id="plan-recordado" hidden><span id="plan-recordado-texto"></span> <button type="button" id="plan-olvidar">Olvidar</button></p>
+  </section>
+
+  <section class="panel c7 plan-bloque">
+    <h2 class="titulo-panel"><span class="plan-paso">2</span>Tu salida</h2>
+    <label class="plan-campo">
+      <span>Día y hora de salida</span>
+      <input type="datetime-local" id="plan-salida" step="3600">
+    </label>
+    <div class="plan-grupo" role="radiogroup" aria-label="Bici">
+      <span class="plan-etiqueta">Bici</span>
+      ${opcion("plan-bici", "carretera", "Carretera")}${opcion("plan-bici", "gravel", "Gravel", true)}${opcion("plan-bici", "btt", "MTB")}
+    </div>
+    <div id="plan-con-ftp" class="plan-ftp">
+      <div class="plan-dos">
+        <label class="plan-campo"><span>FTP</span><span class="plan-unidad"><input type="number" id="plan-ftp" min="60" max="600" step="1" inputmode="numeric" placeholder="250"> W</span></label>
+        <label class="plan-campo"><span>Peso total <small>tú + bici + bolsas</small></span><span class="plan-unidad"><input type="number" id="plan-peso" min="35" max="220" step="0.5" inputmode="decimal" placeholder="85"> kg</span></label>
+      </div>
+      <div class="plan-grupo" role="radiogroup" aria-label="Intensidad">
+        <span class="plan-etiqueta">Intensidad</span>
+        ${opcion("plan-intensidad", "0.6", "Suave · 60 %")}${opcion("plan-intensidad", "0.7", "Media · 70 %", true)}${opcion("plan-intensidad", "0.8", "Fuerte · 80 %")}
+      </div>
+    </div>
+    <div id="plan-sin-ftp-campos" class="plan-ftp" hidden>
+      <label class="plan-campo"><span>Media en llano</span><span class="plan-unidad"><input type="number" id="plan-kmh" min="6" max="50" step="0.5" inputmode="decimal" placeholder="22"> km/h</span></label>
+    </div>
+    <label class="plan-check"><input type="checkbox" id="plan-sin-ftp"> No tengo FTP: calcular con mi media en km/h</label>
+    <div class="plan-paradas">
+      <span class="plan-etiqueta">Paradas</span>
+      <ul id="plan-lista-paradas"></ul>
+      <div class="plan-nueva-parada">
+        <label><span>Km</span><input type="number" id="plan-parada-km" min="0" step="0.1" inputmode="decimal" placeholder="52"></label>
+        <label><span>Minutos</span><input type="number" id="plan-parada-min" min="1" max="600" step="1" inputmode="numeric" placeholder="30"></label>
+        <button type="button" id="plan-anadir-parada">Añadir parada</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="rejilla plan-resultado" id="plan-resultado" hidden></div>`;
+
+  return layout({
+    base,
+    titulo: "Planificar una ruta",
+    seccion: "planificar",
+    descripcion: "Carga cualquier GPX y mira el viento en cada tramo, las subidas y tu horario de paso calculado con tu FTP.",
+    contenido,
+    scripts: `${LEAFLET}
+<script type="application/json" id="datos-planificar">${JSON.stringify(datos).replace(/</g, "\\u003c")}</script>
+<script src="${base}assets/ruta.js${v}"></script>
+<script src="${base}assets/viento.js${v}"></script>
+<script type="module" src="${base}assets/planificar.js${v}"></script>`,
+    ver,
+  });
+}
 
 export function pagina404({ base, ver = "" }) {
   return layout({

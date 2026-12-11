@@ -23,6 +23,7 @@ import {
   paginaGimnasio,
   paginaRutina,
   pagina404,
+  paginaPlanificar,
 } from "./lib/render.mjs";
 import { paginaPortada } from "./lib/portada.mjs";
 import { primerFotograma } from "./lib/gif.mjs";
@@ -316,7 +317,31 @@ async function versionAssets() {
     huella.update(path.relative(dir, f));
     huella.update(await readFile(f));
   }
+  // los modulos que tambien usa el navegador (el planificador)
+  for (const f of LIB_NAVEGADOR) {
+    huella.update(f);
+    huella.update(await readFile(path.join(RAIZ, "src", "lib", f)));
+  }
   return huella.digest("hex").slice(0, 8);
+}
+
+/**
+ * Modulos de src/lib que el planificador usa en el navegador: el mismo codigo
+ * que analiza las rutas al generar la web. No dependen de nada de Node.
+ */
+const LIB_NAVEGADOR = ["gpx.mjs", "puntos.mjs", "render.mjs", "content.mjs", "formato.mjs", "video.mjs"];
+
+/** Copia esos modulos a dist/assets/lib, con ?v= en sus import para la cache. */
+async function copiarLibNavegador(ver) {
+  const destino = path.join(DIR_SALIDA, "assets", "lib");
+  await mkdir(destino, { recursive: true });
+  for (const f of LIB_NAVEGADOR) {
+    const codigo = await readFile(path.join(RAIZ, "src", "lib", f), "utf8");
+    await writeFile(
+      path.join(destino, f),
+      codigo.replace(/(from\s+"\.\/[\w-]+\.mjs)"/g, `$1?v=${ver}"`)
+    );
+  }
 }
 
 async function generar() {
@@ -392,6 +417,31 @@ async function generar() {
       paginaRuta({ base: BASE, r, otras, ver })
     );
     await escribir(path.join(DIR_SALIDA, "gpx", `${r.slug}.gpx`), r.gpxLigero);
+    // los datos ya analizados, para que el planificador use los mismos
+    // numeros que la ficha (el GPX de descarga va aligerado y recortado)
+    await escribir(
+      path.join(DIR_SALIDA, "planificar", "rutas", `${r.slug}.json`),
+      JSON.stringify({
+        nombre: r.nombre,
+        bici: r.bici,
+        distancia: r.distancia,
+        desnivelPositivo: r.desnivelPositivo,
+        desnivelNegativo: r.desnivelNegativo,
+        altitudMaxima: r.altitudMaxima,
+        altitudMinima: r.altitudMinima,
+        conAltitud: r.conAltitud,
+        tipoRecorrido: r.tipoRecorrido,
+        inicio: r.inicio,
+        fin: r.fin,
+        perfil: r.perfil,
+        trazado: r.trazado,
+        subidas: r.subidas,
+        puntos: (r.puntos || []).map((pt) => ({
+          tipo: pt.tipo, etiqueta: pt.etiqueta, texto: pt.texto, aviso: pt.aviso,
+          km: pt.km, metros: pt.metros, lat: pt.lat, lon: pt.lon,
+        })),
+      })
+    );
     for (const foto of r.fotos) {
       await mkdir(path.join(DIR_SALIDA, "fotos", r.slug, "640"), { recursive: true });
       await cp(foto.origen, path.join(DIR_SALIDA, "fotos", r.slug, foto.archivo));
@@ -401,9 +451,11 @@ async function generar() {
 
   // assets
   await cp(path.join(RAIZ, "assets"), path.join(DIR_SALIDA, "assets"), { recursive: true });
+  await copiarLibNavegador(ver);
 
   // 404
   await escribir(path.join(DIR_SALIDA, "404.html"), pagina404({ base: BASE, ver }));
+  await escribir(path.join(DIR_SALIDA, "planificar", "index.html"), paginaPlanificar({ base: BASE, rutas, ver }));
 
   // sitemap y robots
   const host = "https://parra28.github.io";
@@ -411,6 +463,7 @@ async function generar() {
     `${host}${BASE}`,
     `${host}${BASE}rutas/`,
     ...rutas.map((r) => `${host}${BASE}ruta/${r.slug}/`),
+    `${host}${BASE}planificar/`,
     `${host}${BASE}gimnasio/`,
     ...rutinas.map((r) => `${host}${BASE}gimnasio/${r.slug}/`),
   ];

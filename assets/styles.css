@@ -235,6 +235,89 @@ main { padding: 0 0 48px; }
 }
 .descarga-boton:hover { background: var(--panel); }
 .descarga-pie { font-size: 0.84rem; opacity: 0.72; margin: 0; }
+/* boton "Planificar esta ruta", bajo la descarga del GPX */
+.planificar-boton {
+  display: block; text-decoration: none; color: var(--panel); font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.35); border-radius: var(--radio); padding: 12px 18px;
+}
+.planificar-boton small { display: block; font-weight: 400; font-size: 0.8rem; opacity: 0.75; margin-top: 2px; }
+.planificar-boton:hover { border-color: var(--panel); }
+
+/* ------------------------------------------------------------ planificador */
+.plan-bloque .titulo-panel { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.plan-paso {
+  display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--tinta); color: var(--panel); font-size: 0.85rem; font-weight: 700;
+}
+.plan-archivo {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+  border: 2px dashed var(--linea); border-radius: var(--radio); padding: 22px 16px; cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.plan-archivo:hover, .plan-archivo.encima { border-color: var(--tinta); background: var(--panel-2); }
+.plan-archivo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.plan-archivo-boton { background: var(--tinta); color: var(--panel); font-weight: 600; border-radius: 999px; padding: 10px 22px; }
+.plan-archivo-pista { font-size: 0.84rem; color: var(--apagado); max-width: 34ch; }
+.plan-campo { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; font-size: 0.86rem; color: var(--apagado); }
+.plan-campo small { font-size: 0.78rem; }
+.plan-campo input, .plan-campo select, .plan-nueva-parada input {
+  font: inherit; font-size: 1rem; color: var(--tinta); background: var(--panel-2); border: 1px solid transparent;
+  border-radius: 12px; padding: 10px 12px; width: 100%; min-width: 0;
+}
+.plan-campo input:focus, .plan-campo select:focus, .plan-nueva-parada input:focus { outline: none; border-color: var(--tinta); }
+.plan-unidad { display: flex; align-items: center; gap: 8px; color: var(--apagado); }
+.plan-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.plan-grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.plan-etiqueta { width: 100%; font-size: 0.86rem; color: var(--apagado); }
+.plan-opcion { position: relative; }
+.plan-opcion input { position: absolute; opacity: 0; pointer-events: none; }
+.plan-opcion span {
+  display: inline-block; padding: 8px 14px; border-radius: 999px; background: var(--panel-2);
+  font-size: 0.9rem; cursor: pointer; border: 1px solid transparent;
+}
+.plan-opcion input:checked + span { background: var(--tinta); color: var(--panel); }
+.plan-opcion input:focus-visible + span { border-color: var(--tinta); }
+.plan-check { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 0.9rem; cursor: pointer; }
+.plan-paradas { margin-top: 18px; }
+.plan-paradas ul { list-style: none; margin: 0 0 8px; padding: 0; }
+.plan-paradas li { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--linea); font-variant-numeric: tabular-nums; }
+.plan-paradas li button, #plan-olvidar {
+  font: inherit; font-size: 0.82rem; background: none; border: 0; color: var(--apagado); text-decoration: underline; cursor: pointer;
+}
+.plan-nueva-parada { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
+.plan-nueva-parada label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--apagado); }
+.plan-nueva-parada button {
+  font: inherit; font-weight: 600; background: var(--panel-2); color: var(--tinta); border: 0; border-radius: 12px;
+  padding: 11px 14px; cursor: pointer; white-space: nowrap;
+}
+.plan-nueva-parada button:hover { background: var(--tinta); color: var(--panel); }
+.plan-estado { margin: 14px 0 0; font-size: 0.9rem; min-height: 1.2em; }
+.plan-estado.es-error { color: var(--viento-cara); font-weight: 600; }
+.plan-estado.es-aviso { color: var(--chispa); }
+.plan-recordado { margin: 8px 0 0; font-size: 0.82rem; color: var(--apagado); }
+.plan-resultado { margin-top: var(--hueco); }
+.plan-resultado[hidden] { display: none; }
+.plan-nombre { font-size: clamp(1.3rem, 3vw, 1.8rem); margin: 0 0 14px; letter-spacing: -0.02em; }
+.plan-modelo { margin: 14px 0 0; font-size: 0.86rem; color: var(--apagado); }
+.plan-horario { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.92rem; }
+.plan-horario th { text-align: left; font-size: 0.78rem; font-weight: 600; color: var(--apagado); padding: 0 10px 8px 0; }
+.plan-horario td { padding: 8px 10px 8px 0; border-top: 1px solid var(--linea); vertical-align: top; }
+.plan-horario td small { display: block; font-size: 0.76rem; color: var(--apagado); }
+.plan-horario tr.es-parada td, .plan-horario tr.es-llegada td { font-weight: 600; }
+.plan-viento { white-space: nowrap; }
+.plan-viento i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.plan-rel { display: inline-block; font-size: 0.8rem; font-weight: 600; }
+.v-cara-texto { color: var(--viento-cara); }
+.v-lateral-texto { color: var(--apagado); }
+.v-favor-texto { color: var(--viento-favor); }
+.plan-sin { color: var(--apagado); }
+@media (max-width: 620px) {
+  .plan-dos { grid-template-columns: 1fr; }
+  .plan-nueva-parada { grid-template-columns: 1fr 1fr; }
+  .plan-nueva-parada button { grid-column: 1 / -1; }
+  .plan-horario td:nth-child(3), .plan-horario th:nth-child(3) { display: none; }
+}
+
 
 .perfil-caja { position: relative; }
 .silueta.hero { height: clamp(180px, 34vh, 340px); }

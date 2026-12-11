@@ -1,8 +1,10 @@
 // El Garaje - mapa y perfil de una ruta, sincronizados.
+//
+// En la ficha de ruta se monta solo con los datos de #datos-ruta. El
+// planificador lo monta con GarajeRuta.iniciar(datos) cada vez que se carga un
+// GPX, después de pintar el mismo HTML que la ficha.
 (function () {
-  var nodo = document.getElementById("datos-ruta");
-  if (!nodo) return;
-  var d = JSON.parse(nodo.textContent);
+  function iniciar(d) {
   var perfil = d.perfil || []; // [distancia_m, altitud_m, pendiente_%, lat, lon]
 
   var mapa = null;
@@ -50,6 +52,8 @@
     L.polyline(puntos, { color: papel, weight: 7, opacity: 0.85, lineJoin: "round" }).addTo(mapa);
     linea = L.polyline(puntos, { color: tinta, weight: 3, lineJoin: "round" }).addTo(mapa);
     function encuadrar() {
+      // el planificador puede haber quitado este mapa para montar otro
+      if (!document.body.contains(divMapa)) return;
       mapa.invalidateSize({ animate: false });
       mapa.fitBounds(linea.getBounds(), { padding: [20, 20] });
     }
@@ -103,7 +107,7 @@
     cursor = L.marker([0, 0], { icon: icono("cursor-mapa", "", [14, 14]), zIndexOffset: 900, interactive: false });
 
     // el mapa queda a mano para viento.js
-    window.GarajeMapa = { tipo: "ruta", mapa: mapa, linea: linea, perfil: perfil, velocidad: d.velocidad || 0 };
+    window.GarajeMapa = { tipo: "ruta", mapa: mapa, linea: linea, perfil: perfil, velocidad: d.velocidad || 0, plan: d.plan || null };
     document.dispatchEvent(new CustomEvent("garaje:mapa", { detail: window.GarajeMapa }));
 
     linea.on("mouseover mousemove", function (ev) {
@@ -208,6 +212,11 @@
     globo.innerHTML =
       "km " + formatea(p[0] / 1000, 1) + "  ·  " + formatea(p[1]) + " m  ·  " +
       (p[2] > 0 ? "+" : "") + formatea(p[2], 1) + "%";
+    // el planificador añade la hora de paso y el viento en ese punto
+    if (d.plan && d.plan.globo) {
+      var extra = d.plan.globo(p[0]);
+      if (extra) globo.innerHTML += "<br>" + extra;
+    }
     globo.style.top = rs.top - rc.top + (y / H) * rs.height + "px";
     globo.hidden = false;
     // que el globo no se salga por los bordes al principio o al final
@@ -354,4 +363,9 @@
   window.addEventListener("resize", colocarFranja);
 
   montarMapa();
+  }
+
+  window.GarajeRuta = { iniciar: iniciar };
+  var nodo = document.getElementById("datos-ruta");
+  if (nodo) iniciar(JSON.parse(nodo.textContent));
 })();

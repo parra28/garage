@@ -435,6 +435,34 @@ métricas, incluido el tiempo real en movimiento.
    una sola ruta real, así que tómalo como una aproximación. Si el GPX trae
    marcas de tiempo, se muestra el tiempo real en movimiento en su lugar.
 
+### Planificador
+
+`/planificar/` analiza cualquier GPX en el navegador, con el mismo código que
+las rutas al generar la web (`src/lib/*.mjs`, que el build copia a
+`assets/lib/` con su `?v=` en los `import`). El archivo no sale del móvil: se
+lee allí y, si cabe, se guarda en el almacenamiento del navegador para
+recuperarlo la próxima vez (botón «Olvidar» para borrarlo).
+
+- **Entrada:** un GPX del móvil (track o, si no lo hay, puntos de ruta
+  `<rtept>`) o una de las rutas de la web. Para estas usa los datos ya
+  analizados que publica el build en `planificar/rutas/<slug>.json`, así que
+  sus cifras son las mismas que las de su ficha. Cada ficha tiene un botón
+  «Planificar esta ruta» que la abre con `?ruta=<slug>`.
+- **Salida:** día y hora (hasta 7 días vista), bici, paradas (km y minutos).
+- **Ritmo con FTP** (`assets/plan-modelo.mjs`): en cada tramo resuelve la
+  ecuación de potencia con el % del FTP elegido (60, 70 u 80), el peso total,
+  la pendiente, la rodadura y el aire, contando el viento de cara previsto a
+  la hora de paso; en bajada, un tope por bici. Rodadura y aerodinámica son
+  valores típicos por tipo de bici, no medidos. Comprobación con las rutas:
+  la potencia que reproduce cada tiempo real (con 85 kg) sale entre 174 y
+  205 W en casi todas las de gravel y carretera, y entre 153 y 179 W en las
+  de MTB.
+- **Ritmo sin FTP:** una media en llano con la fórmula del tiempo estimado de
+  las rutas, sin viento.
+- **Resultado:** lo mismo que una ficha (mapa, viento, perfil, subidas) más
+  la llegada, el tiempo en movimiento y parado, y un horario de paso cada
+  10 km (5 en rutas cortas) con la hora, la altitud y el viento.
+
 ### Viento
 
 Los dos mapas (el de rutas y el de cada ruta) muestran la previsión de viento
