@@ -191,7 +191,7 @@ export function consulta(grupo, pedidos) {
     }
   }
   // timeout y maxsize bajos: el servidor admite antes las consultas pequeñas
-  return `[out:json][timeout:${TIMEOUT_OVERPASS}][maxsize:67108864];\n(\n${lineas.join("\n")}\n);\nout tags center qt;`;
+  return `[out:json][timeout:${opciones.timeout}][maxsize:67108864];\n(\n${lineas.join("\n")}\n);\nout tags center qt;`;
 }
 
 /**
@@ -278,15 +278,21 @@ export function sinRepetir(lista, yaEnRuta) {
 
 // --------------------------------------------------------------- red
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
-/** Cabeceras extra (el script de src/osm-rutas.mjs se identifica; el navegador no puede). */
-export const opciones = { cabeceras: {} };
+/**
+ * Ajustes de la red. El script semanal (src/osm-rutas.mjs) se identifica, da
+ * más tiempo a cada consulta y anota cada una en "alConsultar"; el navegador
+ * usa lo de por defecto.
+ */
+export const opciones = { cabeceras: {}, timeout: TIMEOUT_OVERPASS, espera: ESPERA_CONSULTA, alConsultar: null };
 
 /** Una consulta a un servidor: los elementos, o un ErrorCerca. */
 async function pedir(servidor, grupo, pedidos, senal) {
   const control = new AbortController();
   const cortar = () => control.abort();
   if (senal) senal.addEventListener("abort", cortar, { once: true });
-  const plazo = setTimeout(cortar, ESPERA_CONSULTA);
+  const plazo = setTimeout(cortar, opciones.espera);
+  const t0 = Date.now();
+  const anotar = (estado, motivo) => { if (opciones.alConsultar) opciones.alConsultar({ servidor, cajas: grupo.length, estado, motivo, ms: Date.now() - t0 }); };
   try {
     let r;
     try {
@@ -298,15 +304,19 @@ async function pedir(servidor, grupo, pedidos, senal) {
       });
     } catch (e) {
       if (senal && senal.aborted) throw new ErrorCerca("cancelado");
-      throw new ErrorCerca(e && e.name === "AbortError" ? "tiempo" : "red");
+      const motivo = e && e.name === "AbortError" ? "tiempo" : "red";
+      anotar(0, motivo + (motivo === "red" && e && e.message ? ` (${e.message})` : ""));
+      throw new ErrorCerca(motivo);
     }
-    if (r.status === 429 || r.status === 503) throw new ErrorCerca("ocupado");
-    if (r.status === 504 || r.status === 502) throw new ErrorCerca("tiempo");
-    if (!r.ok) throw new ErrorCerca("servidor", r.status);
+    const fallo = (motivo) => { anotar(r.status, motivo); return new ErrorCerca(motivo, r.status); };
+    if (r.status === 429 || r.status === 503) throw fallo("ocupado");
+    if (r.status === 504 || r.status === 502) throw fallo("tiempo");
+    if (!r.ok) throw fallo("servidor");
     let datos;
-    try { datos = await r.json(); } catch (e) { throw new ErrorCerca("servidor"); }
+    try { datos = await r.json(); } catch (e) { throw fallo("servidor"); }
     // si se pasa de tiempo o de memoria contesta 200 con un aviso y datos a medias
-    if (datos.remark && /timed out|timeout|out of memory|runtime error/i.test(datos.remark)) throw new ErrorCerca("tiempo");
+    if (datos.remark && /timed out|timeout|out of memory|runtime error/i.test(datos.remark)) throw fallo("tiempo");
+    anotar(r.status, "bien");
     return datos.elements || [];
   } finally {
     clearTimeout(plazo);
@@ -354,7 +364,7 @@ async function pedirGrupo(grupo, ctx, senal) {
  * ({ desde, hasta } en metros); si fallan dos y no ha salido ninguno, no
  * insiste con los demás.
  */
-export async function descargar({ trazado, distancia, pedidos, senal, alAvanzar, alTramo, paralelo = PARALELO }) {
+export async function descargar({ trazado, distancia, pedidos, senal, alAvanzar, alTramo, paralelo = PARALELO, reintentos = 0, esperaReintento = 30000 }) {
   const gs = grupos(cajas(trazado, distancia));
   const comun = { limite: CAJAS_POR_CONSULTA, bien: 0, mal: 0, hechas: 0 };
   const recibidos = [];
@@ -387,6 +397,24 @@ export async function descargar({ trazado, distancia, pedidos, senal, alAvanzar,
   }
   if (alAvanzar) alAvanzar(0, gs.length);
   await Promise.all(Array.from({ length: Math.min(paralelo, gs.length) }, (_, k) => trabajador(k)));
+  // el script semanal vuelve a por los tramos que fallaron, dejando descansar a los servidores
+  for (let vuelta = 0; vuelta < reintentos && fallos.length; vuelta++) {
+    await esperar(esperaReintento * (vuelta + 1));
+    const pendientes = fallos.splice(0);
+    const ctx = { servidores: SERVIDORES.slice(), pedidos, get limite() { return comun.limite; }, set limite(v) { comun.limite = Math.min(comun.limite, v); } };
+    for (const tramo of pendientes) {
+      const g = gs.find((x) => x[0].desde === tramo.desde);
+      try {
+        const el = await pedirGrupo(g, ctx, senal);
+        recibidos.push(...el);
+        if (alTramo) alTramo(el);
+      } catch (e) {
+        if (e.motivo === "cancelado") throw e;
+        ultimoError = e;
+        fallos.push(tramo);
+      }
+    }
+  }
   if (gs.length && fallos.length === gs.length) throw ultimoError || new ErrorCerca("servidor");
   // tramos fallidos seguidos, juntos
   fallos.sort((a, b) => a.desde - b.desde);

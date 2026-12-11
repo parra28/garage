@@ -29,7 +29,17 @@ export const RADIO_OSM = Math.max(...cerca.RADIOS);
 const ETIQUETAS = ["name", "amenity", "shop", "man_made", "natural", "drinking_water", "access", "disused", "disused:amenity", "abandoned", "seasonal", "opening_hours"];
 const PAUSA_ENTRE_RUTAS = Number(process.env.PAUSA_OSM || 3000);
 
+// sin prisa: más tiempo por consulta, de una en una y con reintentos
 cerca.opciones.cabeceras = { "User-Agent": "ElGaraje-planificador/1.0 (rutas de la web, una vez por semana)" };
+cerca.opciones.timeout = 90;
+cerca.opciones.espera = 100000;
+const PARALELO = 1;
+const REINTENTOS = Number(process.env.REINTENTOS_OSM ?? 3);
+const ESPERA_REINTENTO = Number(process.env.ESPERA_REINTENTO_OSM ?? 30000);
+// cada consulta, al log: servidor, código y tiempo, para saber por qué falla
+let consultas = [];
+cerca.opciones.alConsultar = (c) => consultas.push(c);
+const nombreServidor = (u) => new URL(u).host;
 
 /** Lo que se guarda de cada elemento: posición y etiquetas útiles, en orden estable. */
 export function aligerar(elementos, trazado, distancia) {
@@ -67,15 +77,21 @@ async function main() {
     const destino = path.join(DIR_OSM, slug + ".json");
     process.stdout.write(`  ${slug.padEnd(34)} `);
     let res;
+    consultas = [];
+    const informe = () => {
+      const malas = consultas.filter((c) => c.motivo !== "bien");
+      const linea = `${consultas.length} consultas, ${malas.length} fallidas`;
+      return malas.length ? `${linea}: ${malas.map((c) => `${nombreServidor(c.servidor)} ${c.estado || ""} ${c.motivo} ${(c.ms / 1000).toFixed(0)} s (${c.cajas} cajas)`).join("; ")}` : linea;
+    };
     try {
-      res = await cerca.descargar({ trazado: r.trazado, distancia: r.distancia, pedidos });
+      res = await cerca.descargar({ trazado: r.trazado, distancia: r.distancia, pedidos, paralelo: PARALELO, reintentos: REINTENTOS, esperaReintento: ESPERA_REINTENTO });
     } catch (e) {
-      console.log(`falla (${e.motivo || e.message}): se deja lo que hubiera`);
+      console.log(`falla (${e.motivo || e.message}): se deja lo que hubiera\n      ${informe()}`);
       fallidas++;
       continue;
     }
     if (res.fallos.length) {
-      console.log(`a medias (${res.fallos.map((f) => `km ${(f.desde / 1000).toFixed(1)}-${(f.hasta / 1000).toFixed(1)}`).join(", ")}): se deja lo que hubiera`);
+      console.log(`a medias (${res.fallos.map((f) => `km ${(f.desde / 1000).toFixed(1)}-${(f.hasta / 1000).toFixed(1)}`).join(", ")}): se deja lo que hubiera\n      ${informe()}`);
       fallidas++;
       continue;
     }
@@ -86,10 +102,10 @@ async function main() {
     for (const s of cerca.situar(elementos, r.trazado, r.distancia, Object.fromEntries(pedidos.map((q) => [q.tipo, q.radio])))) cuenta[s.cat] = (cuenta[s.cat] || 0) + 1;
     const resumen = Object.entries(cuenta).map(([k, v]) => `${v} ${k}`).join(", ") || "nada";
     if (anterior && JSON.stringify(anterior.elementos) === JSON.stringify(elementos) && anterior.radio === RADIO_OSM) {
-      console.log(`sin cambios (${resumen})`);
+      console.log(`sin cambios (${resumen}) · ${informe()}`);
     } else {
       await writeFile(destino, JSON.stringify({ fecha: new Date().toISOString(), radio: RADIO_OSM, elementos }) + "\n");
-      console.log(`guardada (${resumen})`);
+      console.log(`guardada (${resumen}) · ${informe()}`);
       cambiadas++;
     }
     if (n < slugs.length - 1) await new Promise((z) => setTimeout(z, PAUSA_ENTRE_RUTAS));
