@@ -1154,46 +1154,59 @@ async function iniciar(conf) {
   };
   const radioCerca = () => parseInt($("plan-cerca-radio").value, 10) || cerca.RADIO_POR_DEFECTO;
   const claveCerca = (radio) => cerca.huella(estado.analisis.trazado, estado.analisis.distancia, radio);
-  let buscandoCerca = null; // la clave de la búsqueda en marcha
+  let buscandoCerca = null; // { clave, control, paso, pasos } de la búsqueda en marcha
+  const cercaAutomatica = new Set(); // claves ya buscadas solas: no se repite en bucle si falla
 
-  /** Al cargar una ruta o cambiar la distancia: lo que ya se buscó, si está guardado. */
+  /**
+   * Al cargar una ruta o cambiar la distancia: lo guardado, si lo hay; si no,
+   * se busca solo (una vez por ruta y distancia en esta visita).
+   */
   function cercaGuardada() {
     if (!estado.analisis) return;
     const radio = radioCerca();
-    const c = cerca.deCache(claveCerca(radio));
-    estado.cerca = c ? { sitios: c.sitios, fecha: c.fecha, radio } : null;
+    const clave = claveCerca(radio);
+    const c = cerca.deCache(clave);
+    if (buscandoCerca && buscandoCerca.clave !== clave) { buscandoCerca.control.abort(); buscandoCerca = null; }
+    estado.cerca = c ? { sitios: c.sitios, fecha: c.fecha, radio, fallos: [] } : null;
     pintarCerca();
     pintarCercaMapa();
+    if (!c && !cercaAutomatica.has(clave)) {
+      cercaAutomatica.add(clave);
+      buscarCerca();
+    }
   }
 
   async function buscarCerca() {
     const a = estado.analisis;
-    if (!a || buscandoCerca) return;
+    if (!a) return;
     const radio = radioCerca();
     const clave = claveCerca(radio);
-    buscandoCerca = clave;
+    if (buscandoCerca && buscandoCerca.clave === clave) return;
+    // otra ruta u otra distancia: la búsqueda anterior ya no sirve
+    if (buscandoCerca) buscandoCerca.control.abort();
+    const yo = { clave, control: new AbortController(), paso: 0, pasos: 0 };
+    buscandoCerca = yo;
     pintarCerca();
-    const control = new AbortController();
-    const plazo = setTimeout(() => control.abort(), 90000);
     try {
-      const sitios = await cerca.buscar({
+      const { sitios, fallos } = await cerca.buscar({
         trazado: a.trazado,
         distancia: a.distancia,
         radio,
         yaEnRuta: estado.waypoints.filter((w) => CON_AGUA.includes(w.tipo)),
-        senal: control.signal,
+        senal: yo.control.signal,
+        alAvanzar: (i, n) => { yo.paso = i; yo.pasos = n; if (buscandoCerca === yo) pintarCerca(); },
       });
-      cerca.aCache(clave, sitios);
-      // si mientras tanto se ha cargado otra ruta, esto ya no le toca
-      if (estado.analisis && claveCerca(radio) === clave) estado.cerca = { sitios, fecha: Date.now(), radio };
+      if (buscandoCerca !== yo) return;
+      // a medias no se guarda: la próxima vez se vuelve a buscar entero
+      if (!fallos.length) cerca.aCache(clave, sitios);
       buscandoCerca = null;
+      if (estado.analisis && claveCerca(radio) === clave) estado.cerca = { sitios, fecha: Date.now(), radio, fallos };
       pintarCerca();
       pintarCercaMapa();
     } catch (e) {
+      if (buscandoCerca !== yo) return;
       buscandoCerca = null;
-      pintarCerca(cerca.textoError(e));
-    } finally {
-      clearTimeout(plazo);
+      if (e.motivo !== "cancelado") pintarCerca(cerca.textoError(e));
     }
   }
 
@@ -1208,13 +1221,21 @@ async function iniciar(conf) {
     const boton = $("plan-cerca-boton");
     if (!caja || !boton) return;
     boton.disabled = !estado.analisis || !!buscandoCerca;
-    boton.textContent = buscandoCerca ? "Buscando…" : estado.cerca ? "Buscar otra vez" : "Buscar cerca de la ruta";
+    boton.hidden = !estado.analisis || (!estado.cerca && !error && !buscandoCerca);
+    boton.textContent = buscandoCerca ? "Buscando…" : "Buscar otra vez";
     if (!estado.analisis) { caja.innerHTML = ""; return; }
-    if (buscandoCerca) { caja.innerHTML = `<p class="plan-ayuda">Buscando en OpenStreetMap… En rutas largas puede tardar medio minuto.</p>`; return; }
+    if (buscandoCerca) {
+      const n = buscandoCerca.pasos;
+      caja.innerHTML = `<p class="plan-ayuda plan-cerca-buscando">Buscando fuentes, tiendas y bares en OpenStreetMap…${n > 1 ? ` (tramo ${buscandoCerca.paso + 1} de ${n})` : ""}</p>`;
+      return;
+    }
     if (error) { caja.innerHTML = `<p class="plan-alerta">${esc(error)}</p>`; return; }
     const c = estado.cerca;
     if (!c) { caja.innerHTML = ""; return; }
-    const pie = `<p class="plan-cerca-pie">Buscado ${cuandoSeBusco(c.fecha)} · datos © colaboradores de OpenStreetMap</p>`;
+    const fallos = (c.fallos || []).length
+      ? `<p class="plan-alerta">No se ha podido buscar ${c.fallos.map((f) => `del km ${decimal(f.desde / 1000)} al ${decimal(f.hasta / 1000)}`).join(", ")}: los servidores de OpenStreetMap no han contestado. Pulsa «Buscar otra vez» dentro de un rato.</p>`
+      : "";
+    const pie = `${fallos}<p class="plan-cerca-pie">Buscado ${cuandoSeBusco(c.fecha)} · datos © colaboradores de OpenStreetMap</p>`;
     if (!c.sitios.length) {
       caja.innerHTML = `<p>OpenStreetMap no tiene fuentes, tiendas, bares ni gasolineras a menos de ${entero(c.radio)} m de la ruta.${c.radio < 1000 ? " Prueba con más distancia." : ""}</p>${pie}`;
       return;

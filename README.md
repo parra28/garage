@@ -495,25 +495,34 @@ recuperarlo la próxima vez (botón «Olvidar» para borrarlo).
   (más de 7 días o sin conexión) se usa la cifra tal cual. Si
   cambian la salida, el ritmo o las paradas, avisa de que el plan ha quedado
   anticuado.
-- **Agua y comida en el camino** (`assets/cerca.js`): al pulsar «Buscar
-  cerca de la ruta» pregunta a Overpass (la API de consulta de
-  OpenStreetMap) por fuentes, grifos y manantiales, tiendas (súper,
-  ultramarinos, panadería), bares, cafeterías y restaurantes, y gasolineras a
-  menos de 100, 300 (por defecto), 500 m o 1 km del trazado. El trazado va
-  simplificado (30 m de error) y en trozos de como mucho 350 puntos; cada
-  sitio se coloca en la ruta con su kilómetro, lo que te desvías y la hora a la
-  que pasas, y si la ruta pasa cerca más de una vez (ida y vuelta) salen todas
-  las pasadas. Agua confirmada: `amenity=drinking_water` o `water_point`, y
-  grifos, fuentes o manantiales con `drinking_water=yes`; el resto de fuentes
-  y manantiales salen como «sin confirmar»; con `drinking_water=no`, privados
-  o en desuso, no salen. Los repetidos (el mismo bar como punto y como
-  edificio) y lo que ya trae la ruta se quitan. Salen en una lista con
-  filtros por tipo y en el mapa (iconos huecos, más pequeños que los del
-  plan); tocando uno se abre su ficha con «Añadir al plan» (rellenar agua
-  5 min, avituallamiento o parada corta 10, desayuno o comida 30), en cada
-  pasada. Lo encontrado se guarda 7 días en el navegador por ruta y distancia
-  («Olvidar» también lo borra). El trazado solo sale del móvil al pulsar el
-  botón.
+- **Agua y comida en el camino** (`assets/cerca.js`): al cargar la ruta
+  se busca solo en OpenStreetMap, con Overpass, fuentes, grifos y manantiales,
+  tiendas (súper, ultramarinos, panadería), bares, cafeterías y restaurantes, y
+  gasolineras a menos de 100, 300 (por defecto), 500 m o 1 km del trazado.
+  **La consulta va por cajas, no con `around`:** con cientos de puntos de
+  línea, el servidor tenía que medir la distancia de cada candidato y en rutas
+  largas se pasaba de tiempo. Ahora la ruta se cubre con cajas de unos 4 km
+  de ruta (ampliadas por el radio), 10 por consulta (unos 40 km, 3,5 KB), que
+  Overpass resuelve con su índice espacial, y la distancia exacta se calcula
+  en el navegador. Si un servidor tarda, está saturado o falla, la misma
+  consulta va al siguiente de los que sugiere overpass-turbo
+  (`overpass-api.de`, `overpass.private.coffee`, `maps.mail.ru`), y el que
+  contesta se queda para el resto; si todos se pasan de tiempo, se parte en
+  dos (hasta 3 cajas) y ese tamaño se recuerda. Un tramo que no sale se avisa
+  con sus km y el resto se enseña igual (sin guardarlo, para repetir la
+  próxima vez). Cada sitio se coloca en la ruta con su kilómetro, lo que te
+  desvías y la hora a la que pasas, y si la ruta pasa cerca más de una vez
+  (ida y vuelta) salen todas las pasadas. Agua confirmada:
+  `amenity=drinking_water` o `water_point`, y grifos, fuentes o manantiales
+  con `drinking_water=yes`; el resto de fuentes y manantiales salen como «sin
+  confirmar»; con `drinking_water=no`, privados o en desuso, no salen. Los
+  repetidos (el mismo bar como punto y como edificio) y lo que ya trae la ruta
+  se quitan. Salen en una lista con filtros por tipo y en el mapa (iconos
+  huecos, más pequeños que los del plan); tocando uno se abre su ficha con
+  «Añadir al plan» (rellenar agua 5 min, avituallamiento o parada corta 10,
+  desayuno o comida 30), en cada pasada. Lo encontrado se guarda 7 días en el
+  navegador por ruta y distancia («Olvidar» también lo borra) y no se vuelve a
+  pedir; «Buscar otra vez» lo repite.
 - **Tiempo en ruta:** la misma petición a Open-Meteo trae la temperatura a
   2 m, la probabilidad de lluvia y la salida y puesta del sol. Cada punto del
   recorrido toma la de su hora de paso: rango de temperatura, lluvia máxima,

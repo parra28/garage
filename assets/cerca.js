@@ -1,20 +1,34 @@
 // El Garaje - agua y comida cerca de la ruta.
 //
 // Pregunta a Overpass (la API de consulta de OpenStreetMap) por fuentes,
-// tiendas, bares y gasolineras a menos de X metros del trazado, y coloca cada
-// uno en la ruta: kilómetro y distancia al camino. Solo se llama al pulsar el
-// botón (el trazado sale del móvil) y la respuesta se guarda 7 días.
+// tiendas, bares y gasolineras cerca del trazado, y coloca cada uno en la
+// ruta: kilómetro y distancia al camino. La respuesta se guarda 7 días.
+//
+// La consulta no usa "around" sobre la línea (con cientos de puntos, el
+// servidor tiene que medir la distancia de cada candidato y en rutas largas se
+// pasa de tiempo): cubre la ruta con cajas pequeñas, que Overpass resuelve con
+// su índice espacial, y la distancia exacta se calcula aquí. Si una consulta
+// tarda, se parte en dos; si un servidor falla, se prueba el siguiente.
 //
 // Las funciones de calcular no tocan el DOM: se prueban en Node.
 
-export const SERVIDOR = "https://overpass-api.de/api/interpreter";
+// los que sugiere overpass-turbo, en su orden
+export const SERVIDORES = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+];
 export const RADIOS = [100, 300, 500, 1000];
 export const RADIO_POR_DEFECTO = 300;
 const CLAVE_CACHE = "garaje-plan-cerca";
 const DIAS_CACHE = 7;
 const MAX_CACHE = 6;
-// puntos de la linea por consulta: con mas, la consulta crece y Overpass tarda
-const MAX_PUNTOS = 350;
+// cada caja cubre unos 4 km de ruta, y cada consulta unas 10 cajas (40 km)
+const LARGO_CAJA = 4000;
+const CAJAS_POR_CONSULTA = 10;
+const MIN_CAJAS = 3;
+// lo que se espera a cada consulta (Overpass corta a los 25 s)
+const ESPERA_CONSULTA = 30000;
 // dos pasadas por el mismo sitio, si entre una y otra hay mas de esto (m)
 const SEPARA_PASOS = 1500;
 const R_TIERRA = 6371000;
@@ -69,75 +83,80 @@ function proyector(lat0) {
   return (lat, lon) => [rad(lon) * k * R_TIERRA, rad(lat) * R_TIERRA];
 }
 
-/** Ramer-Douglas-Peucker en metros sobre [[lat, lon], ...]. */
-export function simplificar(linea, tolerancia) {
-  if (linea.length < 3) return linea.slice();
-  const xy = proyector(linea[0][0]);
-  const p = linea.map(([la, lo]) => xy(la, lo));
-  const guardar = new Uint8Array(linea.length);
-  guardar[0] = guardar[linea.length - 1] = 1;
-  const pila = [[0, linea.length - 1]];
-  while (pila.length) {
-    const [a, b] = pila.pop();
-    const [x1, y1] = p[a], [x2, y2] = p[b];
-    const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy;
-    let max = -1, iMax = -1;
-    for (let i = a + 1; i < b; i++) {
-      const [x, y] = p[i];
-      let t = l2 ? ((x - x1) * dx + (y - y1) * dy) / l2 : 0;
-      t = Math.max(0, Math.min(1, t));
-      const d = Math.hypot(x - (x1 + t * dx), y - (y1 + t * dy));
-      if (d > max) { max = d; iMax = i; }
-    }
-    if (max > tolerancia) { guardar[iMax] = 1; pila.push([a, iMax], [iMax, b]); }
-  }
-  return linea.filter((_, i) => guardar[i]);
+/** Distancia acumulada (m) de cada punto del trazado, escalada a la de la ruta. */
+function acumulada(trazado, distancia) {
+  const xy = proyector(trazado[0][0]);
+  const p = trazado.map(([la, lo]) => xy(la, lo));
+  const acum = [0];
+  for (let i = 1; i < p.length; i++) acum.push(acum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
+  const escala = acum[acum.length - 1] > 0 && distancia ? distancia / acum[acum.length - 1] : 1;
+  return { p, acum: acum.map((a) => a * escala) };
 }
 
 /**
- * La linea en trozos de como mucho MAX_PUNTOS para las consultas: primero se
- * simplifica (30 m de error, muy por debajo del radio) y, si aun son muchos,
- * se parte con un punto de solape.
+ * Cajas que cubren la ruta: un trozo de unos 4 km cada una, ampliada por el
+ * radio (más 20 m de margen) a cada lado. { s, w, n, e, desde, hasta }.
  */
-export function trozos(linea, radio) {
-  let tol = Math.min(30, radio / 4);
-  let s = simplificar(linea, tol);
-  // en rutas enormes se afloja un poco antes de partir
-  while (s.length > MAX_PUNTOS * 3 && tol < radio / 2) { tol *= 1.5; s = simplificar(linea, tol); }
-  // trozos iguales, cada uno empieza donde acaba el anterior
-  const n = Math.max(1, Math.ceil((s.length - 1) / (MAX_PUNTOS - 1)));
-  const tam = Math.ceil((s.length - 1) / n);
+export function cajas(trazado, distancia, radio, largo = LARGO_CAJA) {
+  if (trazado.length < 2) return [];
+  const { acum } = acumulada(trazado, distancia);
   const res = [];
-  for (let i = 0; i < s.length - 1; i += tam) res.push(s.slice(i, i + tam + 1));
-  return res.length ? res : [s];
+  let ini = 0;
+  for (let i = 1; i < trazado.length; i++) {
+    if (acum[i] - acum[ini] < largo && i < trazado.length - 1) continue;
+    let s = 90, n = -90, w = 180, e = -180;
+    for (let k = ini; k <= i; k++) {
+      const [la, lo] = trazado[k];
+      if (la < s) s = la;
+      if (la > n) n = la;
+      if (lo < w) w = lo;
+      if (lo > e) e = lo;
+    }
+    const dLat = (radio + 20) / 111320;
+    const dLon = (radio + 20) / (111320 * Math.cos(rad((s + n) / 2)));
+    res.push({ s: s - dLat, w: w - dLon, n: n + dLat, e: e + dLon, desde: Math.round(acum[ini]), hasta: Math.round(acum[i]) });
+    ini = i;
+  }
+  return res;
 }
 
-/** La consulta de Overpass para un trozo de linea. */
-export function consulta(trozo, radio) {
-  const coords = trozo.map(([la, lo]) => `${la.toFixed(5)},${lo.toFixed(5)}`).join(",");
-  const cerca = `nwr(around:${Math.round(radio)},${coords})`;
-  return `[out:json][timeout:60];
-(
-  ${cerca}[amenity~"^(drinking_water|water_point|fountain|cafe|bar|pub|restaurant|fuel)$"];
-  ${cerca}[shop~"^(supermarket|convenience|bakery)$"];
-  ${cerca}[man_made=water_tap];
-  ${cerca}[natural=spring];
-);
-out center tags;`;
+/** Las cajas en grupos, uno por consulta. */
+export function grupos(lista, tam = CAJAS_POR_CONSULTA) {
+  // del mismo tamaño: 11 cajas son 6 + 5, no 10 + 1
+  const n = Math.max(1, Math.ceil(lista.length / tam));
+  const res = [];
+  for (let k = 0; k < n; k++) res.push(lista.slice(Math.round((k * lista.length) / n), Math.round(((k + 1) * lista.length) / n)));
+  return res.filter((g) => g.length);
+}
+
+/** La consulta de Overpass para un grupo de cajas. */
+export function consulta(grupo) {
+  const filtros = [
+    '["amenity"~"^(drinking_water|water_point|fountain|cafe|bar|pub|restaurant|fuel)$"]',
+    '["shop"~"^(supermarket|convenience|bakery)$"]',
+    '["man_made"="water_tap"]',
+    '["natural"="spring"]',
+  ];
+  const f = (x) => x.toFixed(5);
+  const lineas = [];
+  for (const c of grupo) {
+    const caja = `(${f(c.s)},${f(c.w)},${f(c.n)},${f(c.e)})`;
+    for (const filtro of filtros) lineas.push(`  nwr${filtro}${caja};`);
+  }
+  // timeout y maxsize bajos: el servidor admite antes las consultas pequeñas
+  return `[out:json][timeout:25][maxsize:67108864];\n(\n${lineas.join("\n")}\n);\nout tags center qt;`;
 }
 
 /**
  * Situa los elementos en la ruta: el punto mas cercano del trazado, su
  * kilometro (escalado a la distancia de la ruta, la del perfil) y a cuantos
- * metros queda del camino. Los que caen fuera del radio se descartan.
+ * metros queda del camino. Los que caen fuera del radio se descartan (las
+ * cajas traen tambien lo que queda en sus esquinas).
  */
 export function situar(elementos, trazado, distancia, radio) {
   if (trazado.length < 2) return [];
   const xy = proyector(trazado[0][0]);
-  const p = trazado.map(([la, lo]) => xy(la, lo));
-  const acum = [0];
-  for (let i = 1; i < p.length; i++) acum.push(acum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
-  const escala = acum[acum.length - 1] > 0 ? distancia / acum[acum.length - 1] : 1;
+  const { p, acum } = acumulada(trazado, distancia);
   const res = [];
   for (const e of elementos) {
     const lat = e.lat !== undefined ? e.lat : e.center && e.center.lat;
@@ -148,7 +167,7 @@ export function situar(elementos, trazado, distancia, radio) {
     const [x, y] = xy(lat, lon);
     // cada vez que la ruta pasa cerca (ida y vuelta, o salida y llegada en el
     // mismo sitio) es una pasada: el tramo mas cercano de cada una
-    const limite = radio * 1.15; // margen: la consulta usa la linea simplificada
+    const limite = radio + 5;
     const pasos = [];
     let actual = null;
     for (let i = 1; i < p.length; i++) {
@@ -157,7 +176,7 @@ export function situar(elementos, trazado, distancia, radio) {
       let t = l2 ? ((x - x1) * dx + (y - y1) * dy) / l2 : 0;
       t = Math.max(0, Math.min(1, t));
       const d = Math.hypot(x - (x1 + t * dx), y - (y1 + t * dy));
-      const m = (acum[i - 1] + t * Math.sqrt(l2)) * escala;
+      const m = acum[i - 1] + t * (acum[i] - acum[i - 1]);
       if (d > limite) continue;
       if (actual && m - actual.hasta < SEPARA_PASOS) {
         actual.hasta = m;
@@ -208,34 +227,110 @@ export function sinRepetir(lista, yaEnRuta) {
 }
 
 // --------------------------------------------------------------- red
-/** Pide a Overpass todos los trozos, de uno en uno (el servidor limita las consultas a la vez). */
-export async function buscar({ trazado, distancia, radio, yaEnRuta, senal }) {
-  const lista = [];
-  for (const trozo of trozos(trazado, radio)) {
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Una consulta a un servidor: los elementos, o un ErrorCerca. */
+async function pedir(servidor, grupo, senal) {
+  const control = new AbortController();
+  const cortar = () => control.abort();
+  if (senal) senal.addEventListener("abort", cortar, { once: true });
+  const plazo = setTimeout(cortar, ESPERA_CONSULTA);
+  try {
     let r;
     try {
-      r = await fetch(SERVIDOR, {
+      r = await fetch(servidor, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
-        body: "data=" + encodeURIComponent(consulta(trozo, radio)),
-        signal: senal,
+        body: "data=" + encodeURIComponent(consulta(grupo)),
+        signal: control.signal,
       });
     } catch (e) {
-      if (e && e.name === "AbortError") throw new ErrorCerca("tiempo");
-      throw new ErrorCerca("red");
+      if (senal && senal.aborted) throw new ErrorCerca("cancelado");
+      throw new ErrorCerca(e && e.name === "AbortError" ? "tiempo" : "red");
     }
-    if (r.status === 429) throw new ErrorCerca("ocupado");
-    if (r.status === 504 || r.status === 502 || r.status === 503) throw new ErrorCerca("tiempo");
+    if (r.status === 429 || r.status === 503) throw new ErrorCerca("ocupado");
+    if (r.status === 504 || r.status === 502) throw new ErrorCerca("tiempo");
     if (!r.ok) throw new ErrorCerca("servidor", r.status);
     let datos;
     try { datos = await r.json(); } catch (e) { throw new ErrorCerca("servidor"); }
-    if (datos.remark && /timed out|runtime error/i.test(datos.remark) && !(datos.elements || []).length) throw new ErrorCerca("tiempo");
-    lista.push(...(datos.elements || []));
+    // si se pasa de tiempo o de memoria contesta 200 con un aviso y datos a medias
+    if (datos.remark && /timed out|timeout|out of memory|runtime error/i.test(datos.remark)) throw new ErrorCerca("tiempo");
+    return datos.elements || [];
+  } finally {
+    clearTimeout(plazo);
+    if (senal) senal.removeEventListener("abort", cortar);
   }
-  // un elemento puede salir en dos trozos
+}
+
+/**
+ * Un grupo de cajas. Primero se prueba otro servidor (lo normal es que uno
+ * esté saturado): la lista "servidores" es viva y el que contesta se queda el
+ * primero para las siguientes. Si todos se pasan de tiempo, el grupo se parte
+ * y el tamaño que funciona se recuerda para el resto ("ctx.limite"), hasta un
+ * mínimo de 3 cajas.
+ */
+async function pedirGrupo(grupo, ctx, senal) {
+  if (grupo.length > ctx.limite) {
+    const res = [];
+    for (let i = 0; i < grupo.length; i += ctx.limite) res.push(...(await pedirGrupo(grupo.slice(i, i + ctx.limite), ctx, senal)));
+    return res;
+  }
+  const errores = [];
+  for (let intento = 0; intento < ctx.servidores.length; intento++) {
+    try {
+      return await pedir(ctx.servidores[0], grupo, senal);
+    } catch (e) {
+      if (e.motivo === "cancelado") throw e;
+      errores.push(e);
+      ctx.servidores.push(ctx.servidores.shift());
+      if (e.motivo === "ocupado" && intento < ctx.servidores.length - 1) await esperar(1500);
+    }
+  }
+  if (errores.every((e) => e.motivo === "tiempo") && grupo.length > MIN_CAJAS) {
+    ctx.limite = Math.max(MIN_CAJAS, Math.ceil(grupo.length / 2));
+    return pedirGrupo(grupo, ctx, senal);
+  }
+  throw errores.find((e) => e.motivo === "tiempo") || errores[0];
+}
+
+/**
+ * Busca a lo largo de toda la ruta, consulta a consulta (los servidores
+ * limitan las que van a la vez). Si un tramo no sale con ningún servidor,
+ * sigue con el resto y lo devuelve en "fallos" ({ desde, hasta } en metros);
+ * con dos tramos seguidos sin salir, da los demás por perdidos sin insistir.
+ */
+export async function buscar({ trazado, distancia, radio, yaEnRuta, senal, alAvanzar }) {
+  const lista = [];
+  const fallos = [];
+  let ultimoError = null, seguidos = 0;
+  const ctx = { servidores: SERVIDORES.slice(), limite: CAJAS_POR_CONSULTA };
+  const gs = grupos(cajas(trazado, distancia, radio));
+  for (let i = 0; i < gs.length; i++) {
+    const tramo = { desde: gs[i][0].desde, hasta: gs[i][gs[i].length - 1].hasta };
+    if (seguidos >= 2) { fallos.push(tramo); continue; }
+    if (alAvanzar) alAvanzar(i, gs.length);
+    try {
+      lista.push(...(await pedirGrupo(gs[i], ctx, senal)));
+      seguidos = 0;
+    } catch (e) {
+      if (e.motivo === "cancelado") throw e;
+      ultimoError = e;
+      seguidos++;
+      fallos.push(tramo);
+    }
+  }
+  if (fallos.length === gs.length) throw ultimoError || new ErrorCerca("servidor");
+  // tramos fallidos seguidos, juntos
+  const juntos = [];
+  for (const f of fallos) {
+    const u = juntos[juntos.length - 1];
+    if (u && u.hasta === f.desde) u.hasta = f.hasta;
+    else juntos.push(Object.assign({}, f));
+  }
+  // un elemento puede salir en dos cajas
   const vistos = new Set();
   const unicos = lista.filter((e) => (vistos.has(e.type + e.id) ? false : vistos.add(e.type + e.id)));
-  return sinRepetir(situar(unicos, trazado, distancia, radio), yaEnRuta);
+  return { sitios: sinRepetir(situar(unicos, trazado, distancia, radio), yaEnRuta), fallos: juntos };
 }
 
 export class ErrorCerca extends Error {
@@ -249,8 +344,8 @@ export class ErrorCerca extends Error {
 /** El texto para cada error, en cristiano. */
 export function textoError(e) {
   switch (e && e.motivo) {
-    case "ocupado": return "El servidor de OpenStreetMap está ocupado. Prueba otra vez dentro de un minuto.";
-    case "tiempo": return "OpenStreetMap ha tardado demasiado en contestar. Prueba otra vez o con menos distancia a la ruta.";
+    case "ocupado": return "Los servidores de OpenStreetMap están ocupados. Prueba otra vez dentro de un minuto.";
+    case "tiempo": return "Los servidores de OpenStreetMap han tardado demasiado en contestar. Prueba otra vez dentro de un rato.";
     case "red": return "No se ha podido conectar con OpenStreetMap. ¿Tienes conexión?";
     default: return "OpenStreetMap ha devuelto un error" + (e && e.estado ? ` (${e.estado})` : "") + ". Prueba otra vez dentro de un rato.";
   }

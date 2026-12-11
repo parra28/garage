@@ -478,6 +478,7 @@ main { padding: 0 0 48px; }
   background: var(--tinta); color: var(--panel);
 }
 .plan-cerca-buscar button:disabled { opacity: 0.55; cursor: default; }
+.plan-cerca-buscar button[hidden] { display: none; }
 .plan-cerca-aviso { margin: 10px 0 0; font-size: 0.78rem; color: var(--apagado); }
 .plan-cerca-resultado { margin-top: 14px; font-size: 0.92rem; }
 .plan-cerca-resultado > p { margin: 0 0 8px; }
