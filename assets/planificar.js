@@ -4,11 +4,16 @@
 // analiza en el navegador con el mismo código que las rutas al generar la
 // web (assets/lib/*.mjs) y pinta lo mismo que una ficha de ruta: mapa, viento,
 // perfil y subidas. Además calcula el horario de paso con el FTP o con una
-// media en llano (assets/plan-modelo.mjs), con las paradas que se añadan.
+// media en llano (assets/plan-modelo.mjs).
 //
-// Nada sale del móvil: el archivo se lee aquí y se guarda, si se puede, en
-// el almacenamiento del navegador para recuperarlo la próxima vez. A
-// Open-Meteo solo van las coordenadas de la malla del viento (viento.js).
+// Sobre la ruta se ponen puntos tocando el mapa o el perfil: paradas (paran
+// el reloj), recordatorios de comer y beber y avisos. Un plan automático
+// reparte los recordatorios por tiempo con el horario de paso, evitando las
+// bajadas y las subidas duras, y comprueba si el agua llega.
+//
+// Nada sale del móvil: el archivo y el plan se guardan, si se puede, en el
+// almacenamiento del navegador. A Open-Meteo solo van las coordenadas de la
+// malla del viento (viento.js).
 
 const nodo = document.getElementById("datos-planificar");
 if (nodo) iniciar(JSON.parse(nodo.textContent));
@@ -26,13 +31,40 @@ async function iniciar(conf) {
   ]);
   const { esc } = content;
   const { km, entero, decimal } = formato;
+  const TP = puntosLib.TIPOS_PUNTO;
 
   const $ = (id) => document.getElementById(id);
   const CLAVE_AJUSTES = "garaje-plan-ajustes";
+  const CLAVE_COMIDA = "garaje-plan-comida";
   const CLAVE_GPX = "garaje-plan-gpx";
   const ZONA = "Europe/Madrid";
   const DIAS = 7;
   const MAX_BYTES = 30 * 1024 * 1024;
+
+  // ------------------------------------------------------ tipos de punto
+  const trazo = (d) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  /**
+   * Lo que se puede poner sobre la ruta. Las paradas paran el reloj (con sus
+   * minutos por defecto); los recordatorios y los avisos, no. "recarga": ahí
+   * se rellenan los bidones. "come": ahí se come de verdad (reinicia la cuenta
+   * de los geles).
+   */
+  const TIPOS = {
+    desayuno: { grupo: "parada", etiqueta: "Desayuno o comida", min: 30, icono: TP.desayuno.icono, recarga: true, come: true },
+    avituallamiento: { grupo: "parada", etiqueta: "Avituallamiento", min: 10, icono: TP.fuente.icono, recarga: true },
+    descanso: { grupo: "parada", etiqueta: "Descanso o foto", min: 5, icono: TP.foto.icono },
+    beber: { grupo: "recordatorio", etiqueta: "Beber", icono: trazo("M10 3h4M10.5 3v3L9 8.5V20a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1V8.5L13.5 6V3M9 12.5h6") },
+    gel: { grupo: "recordatorio", etiqueta: "Gel", icono: trazo("M8 3h8l-1.2 3.2V19a2 2 0 0 1-2 2h-1.6a2 2 0 0 1-2-2V6.2zM10.5 11.5h3") },
+    barrita: { grupo: "recordatorio", etiqueta: "Barrita", icono: trazo("M4 8.5h16a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 14v-4A1.5 1.5 0 0 1 4 8.5zM8.5 8.5v7M13.5 8.5v7") },
+    sales: { grupo: "recordatorio", etiqueta: "Sales", icono: trazo("M8 8h8a4 4 0 0 1 0 8H8a4 4 0 0 1 0-8zM12 8v8") },
+    peligro: { grupo: "aviso", etiqueta: "Peligro", icono: TP.peligro.icono, aviso: true },
+    cruce: { grupo: "aviso", etiqueta: "Cruce o desvío", icono: TP.cruce.icono },
+    nota: { grupo: "aviso", etiqueta: "Nota", icono: TP.otro.icono },
+  };
+  const GRUPOS = { parada: "Paradas · paran el reloj", recordatorio: "Recordatorios · comer y beber", aviso: "Avisos" };
+  const tiposDe = (g) => Object.keys(TIPOS).filter((t) => TIPOS[t].grupo === g);
+  // waypoints del GPX donde hay agua: sirven para sugerir dónde rellenar
+  const CON_AGUA = ["fuente", "tienda", "desayuno", "comida"];
 
   // -------------------------------------------------- almacenamiento local
   function leer(clave) {
@@ -55,6 +87,7 @@ async function iniciar(conf) {
     const h = Math.floor(min / 60), m = min % 60;
     return h ? (m ? `${h} h ${m} min` : `${h} h`) : `${m} min`;
   }
+  const litros = (ml) => decimal(ml / 1000) + " l";
   function proximaHora() {
     const d = new Date();
     d.setMinutes(0, 0, 0);
@@ -71,6 +104,7 @@ async function iniciar(conf) {
     const ms = new Date(texto).getTime();
     return Number.isFinite(ms) ? ms : null;
   }
+  const numero = (id) => parseFloat(String($(id).value).replace(",", "."));
 
   // -------------------------------------------------------------- ajustes
   function radio(nombre) {
@@ -84,27 +118,51 @@ async function iniciar(conf) {
   function ajustes() {
     return {
       modo: $("plan-sin-ftp").checked ? "media" : "ftp",
-      ftp: parseFloat($("plan-ftp").value) || 0,
-      peso: parseFloat($("plan-peso").value) || 0,
+      ftp: numero("plan-ftp") || 0,
+      peso: numero("plan-peso") || 0,
       intensidad: parseFloat(radio("plan-intensidad")) || 0.7,
       bici: radio("plan-bici") || "gravel",
-      llanoKmh: parseFloat($("plan-kmh").value) || 0,
+      llanoKmh: numero("plan-kmh") || 0,
     };
   }
   function cargarAjustes() {
     const a = leer(CLAVE_AJUSTES);
-    if (!a) return;
-    if (a.ftp) $("plan-ftp").value = a.ftp;
-    if (a.peso) $("plan-peso").value = a.peso;
-    if (a.llanoKmh) $("plan-kmh").value = a.llanoKmh;
-    if (a.intensidad) ponerRadio("plan-intensidad", String(a.intensidad));
-    if (a.bici) ponerRadio("plan-bici", a.bici);
-    $("plan-sin-ftp").checked = a.modo === "media";
+    if (a) {
+      if (a.ftp) $("plan-ftp").value = a.ftp;
+      if (a.peso) $("plan-peso").value = a.peso;
+      if (a.llanoKmh) $("plan-kmh").value = a.llanoKmh;
+      if (a.intensidad) ponerRadio("plan-intensidad", String(a.intensidad));
+      if (a.bici) ponerRadio("plan-bici", a.bici);
+      $("plan-sin-ftp").checked = a.modo === "media";
+    }
+    const c = leer(CLAVE_COMIDA);
+    if (c) {
+      const poner = (id, v) => { if (v !== undefined && v !== null && v !== "") $(id).value = v; };
+      poner("plan-carbs", c.carbs); poner("plan-g-gel", c.gGel); poner("plan-beber", c.beber);
+      poner("plan-bidones", c.bidones); poner("plan-bidon-ml", c.bidonMl); poner("plan-agua", c.agua);
+      poner("plan-g-barrita", c.gBarrita);
+      $("plan-barritas").checked = !!c.barritas;
+    }
   }
   function mostrarModo() {
     const sin = $("plan-sin-ftp").checked;
     $("plan-con-ftp").hidden = sin;
     $("plan-sin-ftp-campos").hidden = !sin;
+    $("plan-g-barrita-campo").hidden = !$("plan-barritas").checked;
+  }
+  /** Lo del bloque "Comida y bebida". */
+  function comida() {
+    const n = (id, def) => { const v = numero(id); return Number.isFinite(v) && v >= 0 ? v : def; };
+    return {
+      carbs: n("plan-carbs", 60),
+      gGel: Math.max(1, n("plan-g-gel", 25)),
+      beber: n("plan-beber", 20),
+      bidones: n("plan-bidones", 2),
+      bidonMl: n("plan-bidon-ml", 750),
+      agua: n("plan-agua", 500),
+      barritas: $("plan-barritas").checked,
+      gBarrita: Math.max(1, n("plan-g-barrita", 30)),
+    };
   }
 
   // ---------------------------------------------------------------- estado
@@ -115,7 +173,8 @@ async function iniciar(conf) {
     slug: null,
     xml: "",
     waypoints: [],
-    paradas: [],
+    plan: [], // { id, metros, tipo, minutos, nota, auto }
+    firmaPlan: null, // con qué horario se generó el plan automático
     salidaDeseada: proximaHora(),
     api: null, // el viento, cuando ha cargado: { elegir, horas, inicio, maximo, viento }
     iSalida: null,
@@ -123,6 +182,20 @@ async function iniciar(conf) {
     horas: null,
     ultimo: null, // el último horario calculado
   };
+  let contador = 0;
+  const nuevoId = () => "p" + Date.now().toString(36) + (contador++).toString(36);
+
+  /** El plan guardado, también el de antes (solo { metros, minutos }). */
+  function normalizarPlan(lista) {
+    return (lista || [])
+      .filter((p) => p && p.metros >= 0)
+      .map((p) => {
+        const tipo = TIPOS[p.tipo] ? p.tipo : "descanso";
+        return { id: p.id || nuevoId(), metros: Math.round(p.metros), tipo, minutos: TIPOS[tipo].grupo === "parada" ? Math.max(1, Math.round(p.minutos || TIPOS[tipo].min)) : 0, nota: p.nota || "", auto: !!p.auto };
+      })
+      .sort((a, b) => a.metros - b.metros);
+  }
+  const paradasDelPlan = () => estado.plan.filter((p) => p.minutos > 0).map((p) => ({ metros: p.metros, minutos: p.minutos }));
 
   function avisar(texto, tipo) {
     const e = $("plan-estado");
@@ -143,6 +216,7 @@ async function iniciar(conf) {
     };
   }
 
+  // ------------------------------------------------------------ cargar
   /** Una ruta de la web: sus datos ya analizados, los mismos que su ficha. */
   function cargarAnalizada(datos, slug, opciones = {}) {
     estado.analisis = datos;
@@ -151,14 +225,14 @@ async function iniciar(conf) {
     estado.slug = slug;
     estado.xml = "";
     estado.waypoints = (datos.puntos || []).map((pt) => Object.assign({}, pt));
-    estado.paradas = (opciones.paradas || []).filter((p) => p.metros >= 0 && p.minutos > 0);
+    estado.plan = normalizarPlan(opciones.plan);
+    estado.firmaPlan = opciones.firmaPlan || null;
     recordar();
     avisar(`Cargada «${estado.nombre}»: ${km(datos.distancia)} km.`, "ok");
     pintar();
     if (opciones.desplazar) $("plan-resultado").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  // ------------------------------------------------------------ cargar GPX
   function cargarXml(xml, nombre, opciones = {}) {
     if (!/<gpx[\s>]/i.test(xml)) {
       avisar("Este archivo no es un GPX.", "error");
@@ -179,9 +253,10 @@ async function iniciar(conf) {
     estado.analisis = analisis;
     estado.loc = gpx.crearLocalizador(leido.points);
     estado.nombre = (leido.nombreGpx || nombre || "Ruta sin nombre").trim();
-    estado.slug = opciones.slug || null;
+    estado.slug = null;
     estado.waypoints = puntosLib.puntosDelGpx(leido.waypoints, estado.loc);
-    estado.paradas = (opciones.paradas || []).filter((p) => p.metros >= 0 && p.minutos > 0);
+    estado.plan = normalizarPlan(opciones.plan);
+    estado.firmaPlan = opciones.firmaPlan || null;
     // se guarda la versión ligera (como la de descarga) para la próxima vez
     estado.xml = gpx.gpxLigero(leido.points, estado.nombre).xml;
     recordar();
@@ -194,9 +269,15 @@ async function iniciar(conf) {
   }
 
   function recordar() {
-    const ok = guardar(CLAVE_GPX, { nombre: estado.nombre, slug: estado.slug, xml: estado.slug ? "" : estado.xml, paradas: estado.paradas });
+    const ok = guardar(CLAVE_GPX, {
+      nombre: estado.nombre,
+      slug: estado.slug,
+      xml: estado.slug ? "" : estado.xml,
+      plan: estado.plan,
+      firmaPlan: estado.firmaPlan,
+    });
     $("plan-recordado").hidden = !ok;
-    if (ok) $("plan-recordado-texto").textContent = `Este móvil recordará «${estado.nombre}» para la próxima vez.`;
+    if (ok) $("plan-recordado-texto").textContent = `Este móvil recordará «${estado.nombre}» y su plan para la próxima vez.`;
   }
 
   async function cargarArchivo(archivo) {
@@ -214,7 +295,7 @@ async function iniciar(conf) {
     }
   }
 
-  async function cargarRuta(slug, desplazar, paradas) {
+  async function cargarRuta(slug, desplazar, guardado) {
     const ruta = conf.rutas.find((r) => r.slug === slug);
     if (!ruta) return;
     avisar("Cargando «" + ruta.nombre + "»…");
@@ -222,7 +303,7 @@ async function iniciar(conf) {
       const r = await fetch(conf.base + "planificar/rutas/" + encodeURIComponent(slug) + ".json" + V);
       if (!r.ok) throw new Error("HTTP " + r.status);
       if (modelo.BICIS[ruta.bici]) ponerRadio("plan-bici", ruta.bici);
-      cargarAnalizada(await r.json(), slug, { desplazar, paradas });
+      cargarAnalizada(await r.json(), slug, Object.assign({ desplazar }, guardado || {}));
       $("plan-mis-rutas").value = slug;
     } catch (e) {
       avisar("No se ha podido cargar esa ruta. Prueba otra vez dentro de un rato.", "error");
@@ -237,7 +318,7 @@ async function iniciar(conf) {
     estado.ultimo = modelo.horario({
       perfil: a.perfil,
       ajustes: ajustes(),
-      paradas: estado.paradas,
+      paradas: paradasDelPlan(),
       viento: usar ? estado.viento : null,
       horaSalida: usar ? estado.horas[estado.iSalida] : estado.salidaDeseada,
       horas: usar ? estado.horas : null,
@@ -275,27 +356,74 @@ async function iniciar(conf) {
     else { calcular(false); pintarTiempos(); }
   }
 
-  // --------------------------------------------------- lo que se pinta
+  function indiceEn(metros) {
+    const p = estado.analisis.perfil;
+    let lo = 0, hi = p.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (p[mid][0] < metros) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+  /** Hora de paso (ms) por un punto; en una parada, la de llegada a ella. */
+  function horaEn(metros, minutosParada) {
+    const u = estado.ultimo;
+    if (!u) return null;
+    return u.salida + u.segundos[indiceEn(metros)] * 1000 - (minutosParada || 0) * 60000;
+  }
+
+  /** Segundos en movimiento hasta cada punto del perfil (sin las paradas). */
+  function enMovimiento() {
+    const u = estado.ultimo, p = estado.analisis.perfil;
+    const paradas = paradasDelPlan();
+    return p.map((pt, i) => {
+      let parado = 0;
+      for (const pa of paradas) if (pa.metros <= pt[0]) parado += pa.minutos * 60;
+      return u.segundos[i] - parado;
+    });
+  }
+
+  // ----------------------------------------------------- los puntos
+  /** Waypoints del GPX y puntos del plan, listos para el mapa y las listas. */
   function puntosDelPlan() {
-    const paradas = estado.paradas.map((p) => {
+    const deGpx = estado.waypoints.map((w) => Object.assign({}, w, {
+      icono: (TP[w.tipo] || TP.otro).icono,
+      grupo: "gpx",
+    }));
+    const propios = estado.plan.map((p) => {
+      const t = TIPOS[p.tipo];
       const sitio = estado.loc.porDistancia(p.metros);
+      const texto = [p.minutos ? `${p.minutos} min` : "", p.nota].filter(Boolean).join(" · ");
       return {
-        tipo: "otro",
-        etiqueta: "Parada",
-        texto: `${p.minutos} min`,
+        id: p.id,
+        tipo: p.tipo,
+        grupo: t.grupo,
+        auto: p.auto,
+        etiqueta: t.etiqueta,
+        texto,
+        minutos: p.minutos,
         km: Math.round(p.metros / 100) / 10,
         metros: p.metros,
         lat: sitio.lat,
         lon: sitio.lon,
+        aviso: !!t.aviso,
+        icono: t.icono,
+        clase: t.grupo === "recordatorio" ? "es-recordatorio" + (p.auto ? " es-auto" : "") : t.grupo === "parada" ? "es-parada" : "",
       };
     });
-    return estado.waypoints.concat(paradas).sort((a, b) => a.metros - b.metros);
+    return deGpx.concat(propios).sort((a, b) => a.metros - b.metros);
   }
 
-  function pintar() {
+  // --------------------------------------------------- lo que se pinta
+  function pintar(conservarVista) {
     const a = estado.analisis;
-    // el mapa anterior fuera: cada GPX monta el suyo
+    // el mapa anterior fuera: cada vez se monta de nuevo, con los puntos al día
+    let vista = null;
     if (window.GarajeMapa && window.GarajeMapa.mapa && window.GarajeMapa.tipo === "ruta") {
+      if (conservarVista) {
+        try { vista = { centro: window.GarajeMapa.mapa.getCenter(), zoom: window.GarajeMapa.mapa.getZoom() }; } catch (e) {}
+      }
       try { window.GarajeMapa.mapa.remove(); } catch (e) {}
       window.GarajeMapa = null;
     }
@@ -305,7 +433,17 @@ async function iniciar(conf) {
     estado.horas = null;
 
     const puntos = puntosDelPlan();
+    const enPerfil = puntos.filter((p) => p.grupo !== "recordatorio");
+    const listaPrincipal = puntos.filter((p) => p.grupo !== "recordatorio");
+    const recordatorios = puntos.filter((p) => p.grupo === "recordatorio");
     const r = Object.assign({}, a, { nombre: estado.nombre });
+    const fila = (pt) => `<li class="plan-punto${pt.auto ? " es-auto" : ""}">
+        <button type="button" class="parada" data-metros="${Math.round(pt.metros)}">
+          <span class="parada-km">km ${decimal(pt.km)}</span>
+          <span class="parada-texto"><svg class="plan-icono" viewBox="0 0 24 24" aria-hidden="true">${pt.icono}</svg><b>${esc(pt.etiqueta)}</b>${pt.texto ? ` ${esc(pt.texto)}` : ""}${pt.auto ? ' <small class="plan-auto">auto</small>' : ""}</span>
+        </button>
+        ${pt.id ? `<button type="button" class="plan-editar" data-editar="${pt.id}" aria-label="Editar ${esc(pt.etiqueta)} del km ${decimal(pt.km)}">Editar</button>` : ""}
+      </li>`;
     const res = $("plan-resultado");
     res.innerHTML = `
   <section class="panel c12 plan-cifras">
@@ -320,25 +458,27 @@ async function iniciar(conf) {
     <p class="plan-modelo" id="plan-modelo"></p>
   </section>
 
-  <section class="panel ajustado c12"><div id="mapa" class="mapa"></div></section>
+  <section class="panel ajustado c12 plan-mapa">
+    <div id="mapa" class="mapa"></div>
+    <p class="plan-pista-mapa">Toca la ruta, en el mapa o en el perfil, para añadir una parada, un recordatorio o un aviso.</p>
+  </section>
 
   ${render.panelViento("Las flechas dan el viento a la hora elegida. Los colores de la ruta, el horario y la llegada usan el de la hora a la que pasarías por cada tramo con tu ritmo.")}
 
-  ${a.conAltitud ? `<section class="panel ajustado c12">${render.silueta(a.perfil, { puntos, subidas: a.subidas || [], hero: true })}</section>` : ""}
+  ${a.conAltitud ? `<section class="panel ajustado c12">${render.silueta(a.perfil, { puntos: enPerfil, subidas: a.subidas || [], hero: true })}</section>` : ""}
 
   <section class="panel c5 columna-lateral">
     ${render.bloqueSubidas(r)}
+    <div class="bloque-lateral">
+      <h2 class="titulo-panel">Paradas y avisos</h2>
+      ${listaPrincipal.length ? `<ul class="paradas">${listaPrincipal.map(fila).join("")}</ul>` : `<p class="plan-ayuda">Aún no hay ninguno. Toca la ruta para añadirlos.</p>`}
+    </div>
     ${
-      puntos.length
-        ? `<h2 class="titulo-panel">Paradas y puntos</h2>
-    <ul class="paradas">${puntos
-      .map(
-        (pt) => `<li><button type="button" class="parada" data-metros="${Math.round(pt.metros)}">
-        <span class="parada-km">km ${decimal(pt.km)}</span>
-        <span class="parada-texto"><b>${esc(pt.etiqueta)}</b>${pt.texto ? ` ${esc(pt.texto)}` : ""}</span>
-      </button></li>`
-      )
-      .join("")}</ul>`
+      recordatorios.length
+        ? `<details class="bloque-lateral plan-recordatorios">
+      <summary><h2 class="titulo-panel">Comer y beber · ${recordatorios.length}</h2></summary>
+      <ul class="paradas">${recordatorios.map(fila).join("")}</ul>
+    </details>`
         : ""
     }
   </section>
@@ -361,8 +501,8 @@ async function iniciar(conf) {
       distancia: a.distancia,
       velocidad: vMedia,
       puntos: puntos.map((pt) => ({
-        lat: pt.lat, lon: pt.lon, km: pt.km, etiqueta: pt.etiqueta, texto: pt.texto,
-        aviso: pt.aviso, icono: (puntosLib.TIPOS_PUNTO[pt.tipo] || puntosLib.TIPOS_PUNTO.otro).icono,
+        id: pt.id, lat: pt.lat, lon: pt.lon, km: pt.km, etiqueta: pt.etiqueta, texto: pt.texto,
+        aviso: pt.aviso, icono: pt.icono, clase: pt.clase || "",
       })),
       plan: {
         dias: DIAS,
@@ -398,20 +538,13 @@ async function iniciar(conf) {
           if (w) texto += " · viento " + Math.round(w.vel) + " km/h " + w.relacion;
           return texto;
         },
+        alTocarRuta: (metros) => abrirAnadir(metros),
+        alTocarPerfil: (metros) => abrirAnadir(metros),
+        alTocarPunto: (id) => abrirEditar(id),
       },
     });
+    if (vista && window.GarajeMapa && window.GarajeMapa.mapa) window.GarajeMapa.mapa.setView(vista.centro, vista.zoom, { animate: false });
     pintarTiempos();
-  }
-
-  function indiceEn(metros) {
-    const p = estado.analisis.perfil;
-    let lo = 0, hi = p.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (p[mid][0] < metros) lo = mid + 1;
-      else hi = mid;
-    }
-    return lo;
   }
 
   /** El viento en un punto del perfil a la hora de paso, y cómo te pilla. */
@@ -456,73 +589,379 @@ async function iniciar(conf) {
     if (u.salida - Date.now() > 72 * 3600000) texto += " A más de 3 días vista la previsión del viento es orientativa.";
     $("plan-modelo").textContent = texto;
 
-    // el horario: cada 10 km (cada 5 en rutas cortas), las paradas y la llegada
+    // el horario: cada 10 km (cada 5 en rutas cortas), los puntos y la llegada
     const p = a.perfil;
     const total = p[p.length - 1][0];
     const paso = total < 40000 ? 5000 : 10000;
     const marcas = [];
     for (let m = 0; m < total - paso * 0.3; m += paso) marcas.push({ metros: m });
-    estado.paradas.forEach((pa) => marcas.push({ metros: pa.metros, parada: pa.minutos }));
+    puntosDelPlan().forEach((pt) => marcas.push({ metros: pt.metros, punto: pt }));
     marcas.push({ metros: total, llegada: true });
-    marcas.sort((x, y) => x.metros - y.metros);
+    marcas.sort((x, y) => x.metros - y.metros || (x.punto ? 1 : 0) - (y.punto ? 1 : 0));
     $("plan-horario").innerHTML = marcas
       .map((mk) => {
         const i = indiceEn(mk.metros);
-        let t = u.salida + u.segundos[i] * 1000;
-        // en una parada, la hora a la que se llega (antes de descansar)
-        if (mk.parada) t -= mk.parada * 60 * 1000;
+        const pt = mk.punto;
+        const t = horaEn(mk.metros, pt && pt.minutos);
         const w = vientoEnPunto(i);
         const viento = w
           ? `<span class="plan-viento"><i style="background:${window.GarajeViento ? window.GarajeViento.colorDe(w.vel) : "#888"}"></i>${Math.round(w.vel)} km/h del ${w.de}</span> <span class="plan-rel v-${w.clase}-texto">${w.relacion}</span>`
           : `<span class="plan-sin">—</span>`;
-        const etiqueta = mk.llegada ? "Llegada" : mk.parada ? `Parada · ${mk.parada} min` : "";
-        return `<tr${mk.parada ? ' class="es-parada"' : mk.llegada ? ' class="es-llegada"' : ""}>
+        let etiqueta = "";
+        let clase = "";
+        if (mk.llegada) { etiqueta = "Llegada"; clase = "es-llegada"; }
+        else if (pt) {
+          etiqueta = `<svg class="plan-icono" viewBox="0 0 24 24" aria-hidden="true">${pt.icono}</svg>${esc(pt.etiqueta)}${pt.texto ? " · " + esc(pt.texto) : ""}`;
+          clase = pt.grupo === "recordatorio" ? "es-recordatorio" : pt.grupo === "parada" ? "es-parada" : "es-punto";
+        }
+        return `<tr${clase ? ` class="${clase}"` : ""}>
           <td>${decimal(mk.metros / 1000)}${etiqueta ? `<small>${etiqueta}</small>` : ""}</td>
           <td>${hora(t)}</td>
           <td>${p[i][1] === null ? "—" : entero(p[i][1]) + " m"}</td>
-          <td>${mk.llegada ? "" : viento}</td>
+          <td>${mk.llegada || (pt && pt.grupo === "recordatorio") ? "" : viento}</td>
         </tr>`;
       })
       .join("");
+
+    pintarResumenComida();
   }
 
-  // --------------------------------------------------------------- paradas
-  function pintarParadas() {
-    $("plan-lista-paradas").innerHTML = estado.paradas
-      .map((p, i) => `<li><span>km ${decimal(p.metros / 1000)} · ${p.minutos} min</span> <button type="button" data-quitar="${i}">Quitar</button></li>`)
+  // ------------------------------------------------ añadir y editar puntos
+  const hoja = document.createElement("div");
+  hoja.className = "plan-hoja";
+  hoja.hidden = true;
+  hoja.innerHTML = `<div class="plan-hoja-caja" role="dialog" aria-modal="false" aria-labelledby="plan-hoja-titulo">
+    <div class="plan-hoja-cab"><p class="plan-hoja-titulo" id="plan-hoja-titulo"></p><button type="button" class="plan-hoja-x" aria-label="Cerrar">×</button></div>
+    <div class="plan-hoja-cuerpo"></div>
+  </div>`;
+  document.body.appendChild(hoja);
+  const cuerpoHoja = hoja.querySelector(".plan-hoja-cuerpo");
+  let enHoja = null; // { modo: "anadir", metros } | { modo: "editar", id }
+
+  function cerrarHoja() {
+    hoja.hidden = true;
+    enHoja = null;
+  }
+  hoja.querySelector(".plan-hoja-x").addEventListener("click", cerrarHoja);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !hoja.hidden) cerrarHoja(); });
+
+  const tituloEn = (metros, extra) => {
+    const t = horaEn(metros);
+    return `${extra ? extra + " · " : ""}km ${decimal(metros / 1000)}${t ? " · " + hora(t) : ""}`;
+  };
+
+  function abrirAnadir(metros) {
+    if (!estado.analisis) return;
+    metros = Math.max(0, Math.min(estado.analisis.distancia, Math.round(metros)));
+    enHoja = { modo: "anadir", metros };
+    hoja.querySelector(".plan-hoja-titulo").textContent = "Añadir en el " + tituloEn(metros);
+    cuerpoHoja.innerHTML = Object.keys(GRUPOS)
+      .map(
+        (g) => `<div class="plan-hoja-grupo"><span>${GRUPOS[g]}</span><div>${tiposDe(g)
+          .map((t) => `<button type="button" data-tipo="${t}"><svg viewBox="0 0 24 24" aria-hidden="true">${TIPOS[t].icono}</svg>${TIPOS[t].etiqueta}${TIPOS[t].min ? ` <small>${TIPOS[t].min} min</small>` : ""}</button>`)
+          .join("")}</div></div>`
+      )
+      .join("");
+    hoja.hidden = false;
+    const primero = cuerpoHoja.querySelector("button");
+    if (primero) primero.focus({ preventScroll: true });
+  }
+
+  function abrirEditar(id) {
+    const p = estado.plan.find((x) => x.id === id);
+    if (!p) return;
+    enHoja = { modo: "editar", id };
+    hoja.querySelector(".plan-hoja-titulo").textContent = tituloEn(p.metros, TIPOS[p.tipo].etiqueta);
+    cuerpoHoja.innerHTML = `<div class="plan-hoja-form">
+      <label><span>Tipo</span><select id="plan-hoja-tipo">${opcionesTipo(p.tipo)}</select></label>
+      <label id="plan-hoja-min-campo"><span>Minutos parado</span><input type="number" id="plan-hoja-min" min="1" max="600" step="1" inputmode="numeric" value="${p.minutos || TIPOS[p.tipo].min || 10}"></label>
+      <label><span>Kilómetro</span><input type="number" id="plan-hoja-km" min="0" step="0.1" inputmode="decimal" value="${(p.metros / 1000).toFixed(1)}"></label>
+      <label class="plan-hoja-nota"><span>Nota</span><input type="text" id="plan-hoja-nota" maxlength="80" placeholder="Fuente junto a la iglesia, cancela…" value="${esc(p.nota || "")}"></label>
+      <div class="plan-hoja-botones">
+        <button type="button" class="plan-boton-principal" data-accion="guardar">Guardar</button>
+        <button type="button" data-accion="borrar">Borrar</button>
+      </div>
+    </div>`;
+    const tipoSel = $("plan-hoja-tipo");
+    const minCampo = $("plan-hoja-min-campo");
+    const mostrarMin = () => { minCampo.hidden = TIPOS[tipoSel.value].grupo !== "parada"; };
+    tipoSel.addEventListener("change", () => {
+      if (TIPOS[tipoSel.value].grupo === "parada") $("plan-hoja-min").value = TIPOS[tipoSel.value].min;
+      mostrarMin();
+    });
+    mostrarMin();
+    hoja.hidden = false;
+  }
+
+  function opcionesTipo(elegido) {
+    return Object.keys(GRUPOS)
+      .map((g) => `<optgroup label="${GRUPOS[g]}">${tiposDe(g).map((t) => `<option value="${t}"${t === elegido ? " selected" : ""}>${TIPOS[t].etiqueta}</option>`).join("")}</optgroup>`)
       .join("");
   }
-  $("plan-lista-paradas").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-quitar]");
-    if (!b) return;
-    estado.paradas.splice(parseInt(b.dataset.quitar, 10), 1);
-    pintarParadas();
-    if (estado.analisis) { recordar(); pintar(); }
+
+  function cambioPlan() {
+    estado.plan.sort((a, b) => a.metros - b.metros);
+    recordar();
+    pintar(true);
+  }
+
+  function anadir(tipo, metros, nota) {
+    const p = { id: nuevoId(), metros: Math.round(metros), tipo, minutos: TIPOS[tipo].grupo === "parada" ? TIPOS[tipo].min : 0, nota: nota || "", auto: false };
+    estado.plan.push(p);
+    cambioPlan();
+    tostada(`Añadido: ${TIPOS[tipo].etiqueta} en el km ${decimal(metros / 1000)}.`, () => {
+      estado.plan = estado.plan.filter((x) => x.id !== p.id);
+      cambioPlan();
+    });
+    return p;
+  }
+
+  cuerpoHoja.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b || !enHoja) return;
+    if (enHoja.modo === "anadir" && b.dataset.tipo) {
+      const metros = enHoja.metros;
+      cerrarHoja();
+      const p = anadir(b.dataset.tipo, metros);
+      // una nota sin texto no dice nada: se abre para escribirla
+      if (b.dataset.tipo === "nota") { abrirEditar(p.id); $("plan-hoja-nota").focus(); }
+      return;
+    }
+    if (enHoja.modo === "editar") {
+      const p = estado.plan.find((x) => x.id === enHoja.id);
+      if (!p) return cerrarHoja();
+      if (b.dataset.accion === "borrar") {
+        const copia = Object.assign({}, p);
+        estado.plan = estado.plan.filter((x) => x.id !== p.id);
+        cerrarHoja();
+        cambioPlan();
+        tostada(`Borrado: ${TIPOS[copia.tipo].etiqueta} del km ${decimal(copia.metros / 1000)}.`, () => { estado.plan.push(copia); cambioPlan(); });
+      } else if (b.dataset.accion === "guardar") {
+        const tipo = $("plan-hoja-tipo").value;
+        const kmN = parseFloat(String($("plan-hoja-km").value).replace(",", "."));
+        p.tipo = tipo;
+        p.minutos = TIPOS[tipo].grupo === "parada" ? Math.max(1, parseInt($("plan-hoja-min").value, 10) || TIPOS[tipo].min) : 0;
+        if (Number.isFinite(kmN)) p.metros = Math.max(0, Math.min(estado.analisis.distancia, Math.round(kmN * 1000)));
+        p.nota = $("plan-hoja-nota").value.trim();
+        p.auto = false; // tocado a mano: ya no se borra al regenerar
+        cerrarHoja();
+        cambioPlan();
+      }
+    }
   });
+
+  // aviso con "Deshacer"
+  const aviso = document.createElement("div");
+  aviso.className = "plan-tostada";
+  aviso.hidden = true;
+  aviso.innerHTML = `<span></span><button type="button">Deshacer</button>`;
+  document.body.appendChild(aviso);
+  let deshacer = null, temporizador = null;
+  function tostada(texto, alDeshacer) {
+    aviso.querySelector("span").textContent = texto;
+    aviso.querySelector("button").hidden = !alDeshacer;
+    deshacer = alDeshacer || null;
+    aviso.hidden = false;
+    clearTimeout(temporizador);
+    temporizador = setTimeout(() => { aviso.hidden = true; deshacer = null; }, 5000);
+  }
+  aviso.querySelector("button").addEventListener("click", () => {
+    aviso.hidden = true;
+    if (deshacer) { const f = deshacer; deshacer = null; f(); }
+  });
+
+  // editar desde la lista lateral
+  $("plan-resultado").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-editar]");
+    if (b) abrirEditar(b.dataset.editar);
+  });
+
+  // añadir por kilómetro desde el formulario
+  $("plan-parada-tipo").innerHTML = opcionesTipo("avituallamiento");
   $("plan-anadir-parada").addEventListener("click", () => {
-    const kmP = parseFloat(String($("plan-parada-km").value).replace(",", "."));
-    const min = parseInt($("plan-parada-min").value, 10);
-    if (!Number.isFinite(kmP) || kmP < 0 || !(min > 0)) {
-      avisar("Para añadir una parada pon el kilómetro y los minutos.", "aviso");
-      return;
-    }
-    if (estado.analisis && kmP * 1000 > estado.analisis.distancia) {
-      avisar(`Esta ruta solo tiene ${km(estado.analisis.distancia)} km.`, "aviso");
-      return;
-    }
-    estado.paradas.push({ metros: Math.round(kmP * 1000), minutos: min });
-    estado.paradas.sort((x, y) => x.metros - y.metros);
+    if (!estado.analisis) { avisar("Primero carga una ruta.", "aviso"); return; }
+    const kmP = numero("plan-parada-km");
+    if (!Number.isFinite(kmP) || kmP < 0) { avisar("Pon el kilómetro donde quieres el punto.", "aviso"); return; }
+    if (kmP * 1000 > estado.analisis.distancia) { avisar(`Esta ruta solo tiene ${km(estado.analisis.distancia)} km.`, "aviso"); return; }
     $("plan-parada-km").value = "";
-    $("plan-parada-min").value = "";
-    pintarParadas();
-    if (estado.analisis) { recordar(); pintar(); }
+    anadir($("plan-parada-tipo").value, kmP * 1000);
   });
+
+  // ----------------------------------------- plan automático de comida y bebida
+  /** Lo que, si cambia, deja anticuado el plan generado. */
+  function firma() {
+    const u = estado.ultimo;
+    return JSON.stringify({
+      salida: u ? u.salida : null,
+      a: ajustes(),
+      c: comida(),
+      paradas: paradasDelPlan(),
+      manuales: estado.plan.filter((p) => !p.auto && TIPOS[p.tipo].grupo === "recordatorio").map((p) => [p.tipo, p.metros]),
+    });
+  }
+
+  /**
+   * Coloca los recordatorios por tiempo en movimiento con el horario de paso:
+   * carbohidratos según los g/h (gel, o barrita en la primera mitad si se
+   * quiere), reiniciando la cuenta en las paradas para comer, y beber cada N
+   * minutos. Ninguno en los últimos minutos, ninguno pegado a uno puesto a
+   * mano, y si cae en una bajada de más del 5 % o una subida de más del 8 %
+   * se mueve al tramo tranquilo más cercano (hasta 10 minutos).
+   */
+  function generarPlan() {
+    const u = estado.ultimo, a = estado.analisis;
+    if (!u || !a) { avisar("Primero carga una ruta.", "aviso"); return; }
+    const cfg = comida();
+    const p = a.perfil;
+    estado.plan = estado.plan.filter((x) => !x.auto);
+    const mov = enMovimiento();
+    const totalMov = u.movimiento;
+    const movEn = (metros) => mov[indiceEn(metros)];
+    const comidas = estado.plan.filter((x) => TIPOS[x.tipo].come).map((x) => movEn(x.metros)).sort((x, y) => x - y);
+    const manuales = estado.plan.filter((x) => TIPOS[x.tipo].grupo === "recordatorio");
+    const cerca = (tipos, t, margen) => manuales.some((x) => tipos.includes(x.tipo) && Math.abs(movEn(x.metros) - t) < margen);
+
+    function colocar(t) {
+      let lo = 0, hi = mov.length - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (mov[mid] < t) lo = mid + 1; else hi = mid; }
+      const tranquilo = (i) => { const g = p[i][2] || 0; return g > -5 && g < 8; };
+      if (tranquilo(lo)) return lo;
+      let mejor = null;
+      for (let d = 1; d < mov.length; d++) {
+        for (const j of [lo - d, lo + d]) {
+          if (j < 0 || j >= mov.length || Math.abs(mov[j] - t) > 600) continue;
+          if (tranquilo(j) && (mejor === null || Math.abs(mov[j] - t) < Math.abs(mov[mejor] - t))) mejor = j;
+        }
+        if (mejor !== null) break;
+        if ((lo - d < 0 || Math.abs(mov[lo - d] - t) > 600) && (lo + d >= mov.length || Math.abs(mov[lo + d] - t) > 600)) break;
+      }
+      return mejor === null ? lo : mejor;
+    }
+    const nuevos = [];
+    const poner = (tipo, t) => nuevos.push({ id: nuevoId(), metros: Math.round(p[colocar(t)][0]), tipo, minutos: 0, nota: "", auto: true });
+
+    // carbohidratos
+    if (cfg.carbs > 0) {
+      let t = 0;
+      for (let vueltas = 0; vueltas < 500; vueltas++) {
+        const barrita = cfg.barritas && t + (cfg.gBarrita / cfg.carbs) * 3600 < totalMov / 2;
+        const gramos = barrita ? cfg.gBarrita : cfg.gGel;
+        const siguiente = t + (gramos / cfg.carbs) * 3600;
+        const parada = comidas.find((c) => c > t && c < siguiente);
+        if (parada !== undefined) { t = parada; continue; }
+        if (siguiente > totalMov - 15 * 60) break;
+        if (!cerca(["gel", "barrita"], siguiente, 10 * 60)) poner(barrita ? "barrita" : "gel", siguiente);
+        t = siguiente;
+      }
+    }
+    // beber
+    if (cfg.beber > 0) {
+      for (let t = cfg.beber * 60; t < totalMov - 10 * 60; t += cfg.beber * 60) {
+        if (!cerca(["beber"], t, 5 * 60)) poner("beber", t);
+      }
+    }
+    estado.plan = estado.plan.concat(nuevos);
+    estado.firmaPlan = null; // se pone tras recalcular, con el horario nuevo
+    cambioPlan();
+    estado.firmaPlan = firma();
+    recordar();
+    pintarResumenComida();
+    tostada(`Plan generado: ${nuevos.filter((x) => x.tipo !== "beber").length} para comer y ${nuevos.filter((x) => x.tipo === "beber").length} para beber.`);
+  }
+
+  function quitarAutomaticos() {
+    const antes = estado.plan.length;
+    estado.plan = estado.plan.filter((x) => !x.auto);
+    estado.firmaPlan = null;
+    if (estado.analisis && estado.plan.length !== antes) cambioPlan();
+  }
+
+  /** El agua: dónde se acaba con los bidones y las recargas del plan. */
+  function cuentaAgua(cfg, mov) {
+    const capacidad = cfg.bidones * cfg.bidonMl;
+    const u = estado.ultimo, a = estado.analisis;
+    const movEn = (metros) => mov[indiceEn(metros)];
+    const recargas = estado.plan.filter((x) => TIPOS[x.tipo].recarga).map((x) => ({ t: movEn(x.metros), metros: x.metros })).sort((x, y) => x.t - y.t);
+    const total = (cfg.agua * u.movimiento) / 3600;
+    if (capacidad <= 0 || cfg.agua <= 0) return { total, capacidad, recargas: recargas.length };
+    let desde = { t: 0, metros: 0 };
+    const tramos = recargas.concat([{ t: u.movimiento, metros: a.distancia, fin: true }]);
+    for (const r of tramos) {
+      const gasto = (cfg.agua * (r.t - desde.t)) / 3600;
+      if (gasto > capacidad) {
+        const tSeco = desde.t + (capacidad / cfg.agua) * 3600;
+        let i = 0;
+        while (i < mov.length - 1 && mov[i] < tSeco) i++;
+        const metrosSeco = estado.analisis.perfil[i][0];
+        // dónde rellenar: el último sitio con agua marcado antes de quedarse seco
+        const sitios = puntosDelPlan().filter((pt) => (pt.grupo === "gpx" && CON_AGUA.includes(pt.tipo)) && pt.metros > desde.metros + 500);
+        const antes = sitios.filter((pt) => pt.metros <= metrosSeco).pop();
+        const despues = sitios.find((pt) => pt.metros > metrosSeco);
+        return { total, capacidad, recargas: recargas.length, seco: { metros: metrosSeco, hora: u.salida + u.segundos[i] * 1000 }, antes, despues, desde };
+      }
+      desde = r;
+    }
+    return { total, capacidad, recargas: recargas.length };
+  }
+
+  function pintarResumenComida() {
+    const caja = $("plan-comida-resumen");
+    const u = estado.ultimo, a = estado.analisis;
+    if (!u || !a) { caja.innerHTML = "Carga una ruta para generar el plan."; return; }
+    const cfg = comida();
+    const mov = enMovimiento();
+    const cuenta = (t) => estado.plan.filter((x) => x.tipo === t).length;
+    const geles = cuenta("gel"), barritas = cuenta("barrita"), beber = cuenta("beber"), sales = cuenta("sales");
+    const gramos = geles * cfg.gGel + barritas * cfg.gBarrita;
+    const horas = u.movimiento / 3600;
+    const partes = [];
+    if (geles) partes.push(`<b>${geles} ${geles === 1 ? "gel" : "geles"}</b>`);
+    if (barritas) partes.push(`<b>${barritas} ${barritas === 1 ? "barrita" : "barritas"}</b>`);
+    if (sales) partes.push(`<b>${sales}</b> de sales`);
+    if (beber) partes.push(`<b>${beber}</b> avisos de beber`);
+    const agua = cuentaAgua(cfg, mov);
+    let html = partes.length
+      ? `<p>Llevas ${partes.join(", ")} para ${duracion(u.movimiento)} en movimiento${gramos ? `: ${entero(gramos)} g de carbohidratos, <b>${entero(gramos / horas)} g por hora</b>${estado.plan.some((x) => TIPOS[x.tipo].come) ? " sin contar lo que comas en las paradas" : ""}` : ""}. Agua: <b>${litros(agua.total)}</b> en total.</p>`
+      : `<p>Pulsa «Generar plan de avituallamiento» y te coloco los recordatorios de comer y beber según tu horario. Agua para esta ruta: <b>${litros(agua.total)}</b>.</p>`;
+
+    if (agua.capacidad > 0 && cfg.agua > 0) {
+      if (agua.seco) {
+        let sugerencia;
+        if (agua.antes) {
+          sugerencia = `Antes tienes ${esc(agua.antes.etiqueta.toLowerCase())}${agua.antes.texto ? ` (${esc(agua.antes.texto)})` : ""} en el km ${decimal(agua.antes.km)}. <button type="button" class="plan-boton-pequeno" data-avituallar="${Math.round(agua.antes.metros)}" data-nota="${esc(agua.antes.texto || agua.antes.etiqueta)}">Rellenar ahí</button>`;
+        } else if (agua.despues) {
+          sugerencia = `El primer sitio con agua marcado está más adelante, en el km ${decimal(agua.despues.km)}. Toca la ruta donde sepas que hay agua y añade un avituallamiento.`;
+        } else {
+          sugerencia = "No hay fuentes ni tiendas marcadas en la ruta: toca la ruta donde sepas que hay agua y añade un avituallamiento.";
+        }
+        html += `<p class="plan-alerta">Con ${cfg.bidones} × ${entero(cfg.bidonMl)} ml <b>te quedas sin agua hacia el km ${decimal(agua.seco.metros / 1000)}</b> (${hora(agua.seco.hora)}). ${sugerencia}</p>`;
+      } else {
+        html += `<p class="plan-bien">El agua llega: ${cfg.bidones} × ${entero(cfg.bidonMl)} ml${agua.recargas ? ` y ${agua.recargas} ${agua.recargas === 1 ? "recarga" : "recargas"}` : ""}.</p>`;
+      }
+    }
+    const hayAuto = estado.plan.some((x) => x.auto);
+    if (hayAuto && estado.firmaPlan && estado.firmaPlan !== firma()) {
+      html += `<p class="plan-alerta">Has cambiado la salida, el ritmo o las paradas desde que se generó el plan. <button type="button" class="plan-boton-pequeno" data-regenerar>Volver a generarlo</button></p>`;
+    }
+    caja.innerHTML = html;
+  }
+
+  // los botones del bloque de comida viven fuera de #plan-resultado
+  $("plan-comida-resumen").addEventListener("click", (e) => {
+    const r = e.target.closest("[data-avituallar]");
+    if (r) anadir("avituallamiento", parseInt(r.dataset.avituallar, 10), r.dataset.nota || "");
+    if (e.target.closest("[data-regenerar]")) generarPlan();
+  });
+  $("plan-generar").addEventListener("click", generarPlan);
+  $("plan-quitar-auto").addEventListener("click", quitarAutomaticos);
+  ["plan-carbs", "plan-g-gel", "plan-beber", "plan-bidones", "plan-bidon-ml", "plan-agua", "plan-g-barrita"].forEach((id) =>
+    $(id).addEventListener("input", () => { guardar(CLAVE_COMIDA, comida()); pintarResumenComida(); })
+  );
+  $("plan-barritas").addEventListener("change", () => { mostrarModo(); guardar(CLAVE_COMIDA, comida()); pintarResumenComida(); });
 
   // ------------------------------------------------------------- eventos
   $("plan-gpx").addEventListener("change", (e) => {
     $("plan-mis-rutas").value = "";
-    estado.paradas = [];
-    pintarParadas();
     cargarArchivo(e.target.files[0]);
     e.target.value = "";
   });
@@ -532,18 +971,16 @@ async function iniciar(conf) {
   zona.addEventListener("drop", (e) => {
     e.preventDefault();
     const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if (f) { $("plan-mis-rutas").value = ""; estado.paradas = []; pintarParadas(); cargarArchivo(f); }
+    if (f) { $("plan-mis-rutas").value = ""; cargarArchivo(f); }
   });
   $("plan-mis-rutas").addEventListener("change", (e) => {
     if (!e.target.value) return;
-    estado.paradas = [];
-    pintarParadas();
     cargarRuta(e.target.value, true);
   });
   $("plan-olvidar").addEventListener("click", () => {
     borrar(CLAVE_GPX);
     $("plan-recordado").hidden = true;
-    avisar("Olvidado. Este móvil ya no guarda ningún GPX del planificador.", "ok");
+    avisar("Olvidado. Este móvil ya no guarda ningún GPX ni plan del planificador.", "ok");
   });
 
   const salida = $("plan-salida");
@@ -571,15 +1008,13 @@ async function iniciar(conf) {
   mostrarModo();
   const pedida = new URLSearchParams(location.search).get("ruta");
   const recordado = leer(CLAVE_GPX);
+  // lo guardado por la versión anterior tenía "paradas" en vez de "plan"
+  const guardado = recordado ? { plan: recordado.plan || recordado.paradas || [], firmaPlan: recordado.firmaPlan || null } : null;
   if (pedida && conf.rutas.some((r) => r.slug === pedida)) {
-    cargarRuta(pedida, false);
+    cargarRuta(pedida, false, recordado && recordado.slug === pedida ? guardado : null);
   } else if (recordado && recordado.slug && conf.rutas.some((r) => r.slug === recordado.slug)) {
-    estado.paradas = recordado.paradas || [];
-    pintarParadas();
-    cargarRuta(recordado.slug, false, recordado.paradas);
+    cargarRuta(recordado.slug, false, guardado);
   } else if (recordado && recordado.xml) {
-    estado.paradas = recordado.paradas || [];
-    pintarParadas();
-    cargarXml(recordado.xml, recordado.nombre, { paradas: recordado.paradas });
+    cargarXml(recordado.xml, recordado.nombre, guardado);
   }
 }

@@ -79,7 +79,7 @@
     var capaKm = L.layerGroup();
     for (var k = pasoKm; k < totalKm; k += pasoKm) {
       var p = puntoEnKm(k * 1000);
-      if (p) L.marker([p[3], p[4]], { icon: icono("km-mapa", k, [24, 16]) }).addTo(capaKm);
+      if (p) L.marker([p[3], p[4]], { icon: icono("km-mapa", k, [24, 16]), interactive: false, keyboard: false }).addTo(capaKm);
     }
     capaKm.addTo(mapa);
 
@@ -87,14 +87,22 @@
     if (d.puntos && d.puntos.length) {
       capaPuntos = L.layerGroup();
       d.puntos.forEach(function (pt) {
+        var pequeno = /es-recordatorio/.test(pt.clase || "");
         var marca = icono(
-          "punto-mapa" + (pt.aviso ? " es-aviso" : ""),
-          '<svg viewBox="0 0 24 24" width="14" height="14">' + pt.icono + "</svg>",
-          [24, 24]
+          "punto-mapa" + (pt.aviso ? " es-aviso" : "") + (pt.clase ? " " + pt.clase : ""),
+          '<svg viewBox="0 0 24 24" width="' + (pequeno ? 11 : 14) + '" height="' + (pequeno ? 11 : 14) + '">' + pt.icono + "</svg>",
+          pequeno ? [20, 20] : [24, 24]
         );
-        L.marker([pt.lat, pt.lon], { icon: marca, zIndexOffset: 700 })
+        var marcador = L.marker([pt.lat, pt.lon], { icon: marca, zIndexOffset: pequeno ? 650 : 700 })
           .addTo(capaPuntos)
           .bindTooltip("<b>" + pt.etiqueta + "</b>" + (pt.texto ? " · " + pt.texto : "") + "<br>km " + String(pt.km).replace(".", ","));
+        // en el planificador, tocar un punto propio lo abre para editarlo
+        if (pt.id && d.plan && d.plan.alTocarPunto) {
+          marcador.on("click", function (ev) {
+            L.DomEvent.stopPropagation(ev);
+            d.plan.alTocarPunto(pt.id);
+          });
+        }
       });
       capaPuntos.addTo(mapa);
     }
@@ -119,6 +127,27 @@
       mostrar(perfil[mejor][0]);
     });
     linea.on("mouseout", ocultar);
+
+    // En el planificador, tocar la ruta añade un punto. Una línea invisible y
+    // ancha encima de la de verdad, para que el dedo no tenga que acertar en
+    // tres píxeles.
+    if (d.plan && d.plan.alTocarRuta) {
+      var tactil = L.polyline(puntos, { color: "#000", opacity: 0, weight: 24, lineJoin: "round", className: "ruta-tactil" }).addTo(mapa);
+      var masCerca = function (ll) {
+        var mejor = 0, mejorD = Infinity;
+        for (var i = 0; i < perfil.length; i++) {
+          var dist = Math.abs(perfil[i][3] - ll.lat) + Math.abs(perfil[i][4] - ll.lng);
+          if (dist < mejorD) { mejorD = dist; mejor = i; }
+        }
+        return perfil[mejor];
+      };
+      tactil.on("mouseover mousemove", function (ev) { mostrar(masCerca(ev.latlng)[0]); });
+      tactil.on("mouseout", ocultar);
+      tactil.on("click", function (ev) {
+        L.DomEvent.stopPropagation(ev);
+        d.plan.alTocarRuta(masCerca(ev.latlng)[0]);
+      });
+    }
   }
 
   function puntoEnKm(metros) {
@@ -249,6 +278,11 @@
   svg.addEventListener("touchstart", function (ev) { if (ev.touches[0]) mostrar(metrosDesdeX(ev.touches[0].clientX)); }, { passive: true });
   svg.addEventListener("touchmove", function (ev) { if (ev.touches[0]) mostrar(metrosDesdeX(ev.touches[0].clientX)); }, { passive: true });
   svg.addEventListener("touchend", ocultar);
+  // en el planificador, tocar el perfil también añade un punto ahí
+  if (d.plan && d.plan.alTocarPerfil) {
+    svg.addEventListener("click", function (ev) { d.plan.alTocarPerfil(metrosDesdeX(ev.clientX)); });
+    svg.style.cursor = "pointer";
+  }
 
   svg.setAttribute("tabindex", "0");
   var pos = 0;

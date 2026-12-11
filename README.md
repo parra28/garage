@@ -467,6 +467,26 @@ recuperarlo la próxima vez (botón «Olvidar» para borrarlo).
 - **Resultado:** lo mismo que una ficha (mapa, viento, perfil, subidas) más
   la llegada, el tiempo en movimiento y parado, y un horario de paso cada
   10 km (5 en rutas cortas) con la hora, la altitud y el viento.
+- **Puntos del plan:** tocando la ruta en el mapa (una línea invisible y ancha
+  encima de la de verdad, para el dedo) o en el perfil sale una hoja para
+  añadir, en ese kilómetro, una **parada** (desayuno o comida 30 min,
+  avituallamiento 10, descanso o foto 5: paran el reloj y retrasan todo lo
+  que viene después), un **recordatorio** (beber, gel, barrita, sales) o un
+  **aviso** (peligro, cruce, nota). Tocar un punto, en el mapa o en la lista,
+  lo abre para cambiar el tipo, los minutos, el kilómetro o la nota, o
+  borrarlo; añadir y borrar se pueden deshacer. Salen en el mapa, en el
+  perfil (menos los recordatorios), en la lista y en el horario con su hora.
+- **Comida y bebida:** «Generar plan de avituallamiento» reparte los
+  recordatorios por tiempo en movimiento con el horario de paso: un gel (o
+  barrita en la primera mitad, si se quiere) cada vez que se acumulan sus
+  gramos a los g/h elegidos, reiniciando la cuenta en las paradas para comer,
+  y beber cada N minutos; ninguno en los últimos minutos ni pegado a uno
+  puesto a mano, y si cae en una bajada de más del 5 % o una subida de más
+  del 8 % se mueve al tramo tranquilo más cercano. Con los bidones y el agua
+  por hora comprueba dónde se acaba el agua contando las recargas del plan, y
+  sugiere rellenar en la última fuente, tienda o bar marcado antes. Si
+  cambian la salida, el ritmo o las paradas, avisa de que el plan ha quedado
+  anticuado.
 
 ### Viento
 

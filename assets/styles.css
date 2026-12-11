@@ -307,6 +307,97 @@ main { padding: 0 0 48px; }
 .plan-viento { white-space: nowrap; }
 .plan-viento i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
 .plan-rel { display: inline-block; font-size: 0.8rem; font-weight: 600; }
+/* puntos del plan: tipos, hoja para añadir y editar, aviso con deshacer */
+.plan-ayuda { margin: 6px 0 10px; font-size: 0.84rem; color: var(--apagado); }
+.plan-nueva-parada select {
+  font: inherit; font-size: 1rem; color: var(--tinta); background: var(--panel-2); border: 1px solid transparent;
+  border-radius: 12px; padding: 10px 12px; width: 100%; min-width: 0;
+}
+.plan-pista-mapa { margin: 0; padding: 10px 16px 12px; font-size: 0.84rem; color: var(--apagado); }
+.ruta-tactil { cursor: copy; }
+.punto-mapa.es-recordatorio { width: 20px; height: 20px; background: var(--bici); border-width: 1.5px; }
+.punto-mapa.es-recordatorio.es-auto { background: #6b8aa3; }
+.punto-mapa.es-parada { background: var(--chispa); }
+.plan-icono { width: 15px; height: 15px; vertical-align: -3px; margin-right: 5px; color: var(--tinta); }
+.plan-punto { display: flex; align-items: stretch; }
+.plan-punto .parada { flex: 1; }
+.plan-editar {
+  font: inherit; font-size: 0.8rem; background: none; border: 0; border-top: 1px solid var(--linea);
+  color: var(--apagado); text-decoration: underline; cursor: pointer; padding: 0 6px;
+}
+.paradas li:first-child .plan-editar { border-top: 0; }
+.plan-auto { font-size: 0.72rem; font-weight: 600; color: #6b8aa3; text-transform: uppercase; letter-spacing: 0.04em; }
+.plan-recordatorios summary { cursor: pointer; list-style: none; }
+.plan-recordatorios summary::-webkit-details-marker { display: none; }
+.plan-recordatorios summary .titulo-panel::after { content: " ▸"; color: var(--apagado); }
+.plan-recordatorios[open] summary .titulo-panel::after { content: " ▾"; }
+.plan-horario tr.es-recordatorio td { padding-top: 4px; padding-bottom: 4px; font-size: 0.84rem; color: var(--apagado); }
+.plan-horario tr.es-recordatorio td small { color: var(--bici); }
+.plan-horario tr.es-punto td small { color: var(--tinta); }
+.plan-horario td small .plan-icono { width: 13px; height: 13px; margin-right: 4px; color: inherit; }
+.plan-hoja {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 3000; display: flex; justify-content: center;
+  padding: 0 12px calc(12px + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.plan-hoja[hidden] { display: none; }
+.plan-hoja-caja {
+  pointer-events: auto; width: 100%; max-width: 520px; max-height: 70vh; overflow: auto;
+  background: var(--panel); border-radius: 20px; box-shadow: 0 -4px 30px rgba(0, 0, 0, 0.22); padding: 14px 16px 16px;
+}
+.plan-hoja-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.plan-hoja-titulo { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.plan-hoja-x { font: inherit; font-size: 1.5rem; line-height: 1; background: none; border: 0; cursor: pointer; color: var(--apagado); padding: 2px 6px; }
+.plan-hoja-grupo { margin-top: 10px; }
+.plan-hoja-grupo > span { display: block; font-size: 0.78rem; color: var(--apagado); margin-bottom: 6px; }
+.plan-hoja-grupo > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.plan-hoja-grupo button {
+  display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 0.9rem; color: var(--tinta);
+  background: var(--panel-2); border: 1px solid transparent; border-radius: 999px; padding: 8px 12px; cursor: pointer;
+}
+.plan-hoja-grupo button:hover, .plan-hoja-grupo button:focus-visible { border-color: var(--tinta); outline: none; }
+.plan-hoja-grupo button svg { width: 16px; height: 16px; }
+.plan-hoja-grupo button small { font-size: 0.74rem; color: var(--apagado); }
+.plan-hoja-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.plan-hoja-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--apagado); }
+.plan-hoja-form label[hidden] { display: none; }
+.plan-hoja-form input, .plan-hoja-form select {
+  font: inherit; font-size: 1rem; color: var(--tinta); background: var(--panel-2); border: 1px solid transparent;
+  border-radius: 12px; padding: 9px 11px; width: 100%; min-width: 0;
+}
+.plan-hoja-nota, .plan-hoja-botones { grid-column: 1 / -1; }
+.plan-hoja-botones { display: flex; gap: 8px; }
+.plan-hoja-botones button, .plan-comida-botones button {
+  font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 11px 16px; cursor: pointer;
+  background: var(--panel-2); color: var(--tinta);
+}
+.plan-hoja-botones button.plan-boton-principal, .plan-comida-botones .plan-boton-principal { background: var(--tinta); color: var(--panel); }
+.plan-tostada {
+  position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3100;
+  display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 24px);
+  background: var(--tinta); color: var(--panel); border-radius: 14px; padding: 10px 14px; font-size: 0.9rem;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+}
+.plan-tostada[hidden] { display: none; }
+.plan-tostada button { font: inherit; font-weight: 700; color: var(--panel); background: none; border: 0; text-decoration: underline; cursor: pointer; white-space: nowrap; }
+.plan-comida-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 14px; }
+.plan-comida-campos .plan-campo { margin-top: 10px; }
+.plan-campo-corto { max-width: 220px; }
+.plan-campo[hidden] { display: none; }
+.plan-comida-botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.plan-comida-resumen { margin-top: 14px; font-size: 0.92rem; }
+.plan-comida-resumen p { margin: 0 0 8px; }
+.plan-alerta { color: var(--viento-cara); }
+.plan-alerta b { color: inherit; }
+.plan-bien { color: var(--viento-favor); }
+.plan-boton-pequeno {
+  font: inherit; font-size: 0.82rem; font-weight: 600; color: var(--panel); background: var(--tinta);
+  border: 0; border-radius: 999px; padding: 4px 10px; margin-left: 4px; cursor: pointer;
+}
+@media (max-width: 620px) {
+  .plan-hoja { padding: 0 0 env(safe-area-inset-bottom); }
+  .plan-hoja-caja { border-radius: 20px 20px 0 0; max-height: 75vh; }
+}
 .v-cara-texto { color: var(--viento-cara); }
 .v-lateral-texto { color: var(--apagado); }
 .v-favor-texto { color: var(--viento-favor); }
