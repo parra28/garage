@@ -525,7 +525,10 @@ recuperarlo la próxima vez (botón «Olvidar» para borrarlo).
   planificador lo filtra por tipo y distancia al momento. Si una ruta no sale
   entera, se deja lo que había; si no cambia nada, no se reescribe; si cambia,
   se guarda y se vuelve a publicar la web. «Buscar otra vez» sí consulta en
-  vivo, y lo más reciente de las dos cosas es lo que se ve. Un tramo que no sale se avisa
+  vivo, y lo más reciente de las dos cosas es lo que se ve. El script va sin
+  prisa (90 s por consulta, de una en una y hasta 3 vueltas más a los tramos
+  que fallen) y deja en el log de Actions cómo está cada servidor y por qué
+  falló cada consulta. Al lanzarlo a mano se pueden pedir solo algunas rutas. Un tramo que no sale se avisa
   con sus km y el resto se enseña igual (sin guardarlo, para repetir la
   próxima vez). Cada sitio se coloca en la ruta con su kilómetro, lo que te
   desvías y la hora a la que pasas, y si la ruta pasa cerca más de una vez
