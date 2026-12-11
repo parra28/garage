@@ -1092,8 +1092,8 @@ main { padding-bottom: 32px; }
   position: relative; display: block; overflow: hidden; border-radius: var(--radio);
   aspect-ratio: 4 / 3; color: #fff; text-decoration: none; background: var(--tinta);
 }
-.seccion-ficha img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 400ms ease; }
-.seccion-ficha:hover img { transform: scale(1.04); }
+.seccion-ficha img, .seccion-ficha .seccion-mapa { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 400ms ease; }
+.seccion-ficha:hover img, .seccion-ficha:hover .seccion-mapa { transform: scale(1.04); }
 .seccion-ficha::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.72) 10%, rgba(0,0,0,0) 60%); }
 .seccion-ficha-texto { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 22px 24px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
 .seccion-ficha h3 { font-size: clamp(1.8rem, 4vw, 2.6rem); letter-spacing: -0.04em; }

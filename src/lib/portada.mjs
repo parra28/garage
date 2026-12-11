@@ -7,6 +7,7 @@
 import { esc } from "./content.mjs";
 import { entero } from "./formato.mjs";
 import { layout, nota, panelRuta, scriptsMapas } from "./render.mjs";
+import { mapaPlanificador } from "./portada-mapa.mjs";
 
 const FLECHA = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h9M6.5 2.5 10 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
@@ -14,10 +15,8 @@ const FLECHA = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h9M6.5 
 function secciones({ base, rutas, rutinas }) {
   const fotoRuta = rutas.flatMap((r) => (r.fotos || []).map((f) => ({ r, f })))[0];
   const rutina = rutinas.find((r) => r.gifs && r.gifs.length);
-  // el planificador: la bici cargada en el carril (el primer dia del minibikepacking de vuelta)
-  const fotoPlan =
-    rutas.flatMap((r) => (r.fotos || []).map((f) => ({ r, f }))).find((x) => x.r.slug === "gravel-pedroso-sevilla" && /bici/i.test(x.f.archivo)) ||
-    rutas.flatMap((r) => (r.fotos || []).map((f) => ({ r, f })))[1];
+  // el planificador: una ruta dibujada con sus subidas, paradas y recordatorios
+  const rutaPlan = rutas.find((r) => r.slug === "venta-culebrin") || rutas.find((r) => r.perfil && r.perfil.length > 1);
   return [
     {
       nombre: "Rutas",
@@ -31,7 +30,7 @@ function secciones({ base, rutas, rutinas }) {
       href: `${base}planificar/`,
       linea: "Sube cualquier GPX: hora de llegada con tu FTP, viento y tiempo en ruta, paradas y plan de comida y bebida.",
       cifra: "Cualquier GPX",
-      img: fotoPlan ? `${base}fotos/${fotoPlan.r.slug}/${encodeURIComponent(fotoPlan.f.archivo)}` : "",
+      svg: rutaPlan ? mapaPlanificador(rutaPlan) : "",
     },
     {
       nombre: "Gimnasio",
@@ -76,7 +75,7 @@ export function paginaPortada({ base, rutas, rutinas, ver = "" }) {
       ${lista
         .map(
           (s) => `<a class="seccion-ficha" href="${s.href}">
-        ${s.img ? `<img src="${s.img}" alt="" loading="lazy">` : ""}
+        ${s.svg || (s.img ? `<img src="${s.img}" alt="" loading="lazy">` : "")}
         <div class="seccion-ficha-texto">
           <div>
             <span class="seccion-cifra">${esc(s.cifra)}</span>
