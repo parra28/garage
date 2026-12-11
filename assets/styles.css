@@ -536,10 +536,21 @@ main { padding: 0 0 48px; }
   padding: 6px 10px; font-family: var(--letra); font-size: 0.82rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
-.leaflet-tooltip.globo-viento::before { border-top-color: var(--tinta); }
+.leaflet-tooltip-top.globo-viento::before { border-top-color: var(--tinta); }
+.leaflet-tooltip-bottom.globo-viento::before { border-bottom-color: var(--tinta); }
+.leaflet-tooltip-left.globo-viento::before { border-left-color: var(--tinta); }
+.leaflet-tooltip-right.globo-viento::before { border-right-color: var(--tinta); }
+/* el globo por encima de los botones del mapa, que si no lo tapan en el móvil */
+.leaflet-tooltip-pane { z-index: 1100; }
 .globo-viento b { font-weight: 700; }
 .gv-punto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; box-shadow: 0 0 0 1.5px var(--panel); vertical-align: 0; }
 .gv-rachas { display: block; font-size: 0.74rem; opacity: 0.75; }
+.gv-ruta { display: block; margin-bottom: 3px; }
+.gv-linea { display: block; }
+.gv-rel { font-weight: 700; }
+.gv-cara { color: #ff9b8f; }
+.gv-favor { color: #8fd6a8; }
+.gv-lateral { color: #d6d2c8; }
 @media (max-width: 620px) { .control-viento { width: 190px; padding: 8px 10px; } .control-viento:not([open]) { width: auto; } }
 
 .prosa { max-width: 68ch; }

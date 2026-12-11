@@ -303,9 +303,31 @@
       // el viento en un punto: al tocar el mapa (móvil) o al pasar el ratón
       var globo = L.tooltip({ direction: "top", offset: [0, -12], className: "globo-viento", opacity: 1 });
       var donde = null;
+      // el globo sale hacia donde hay sitio: cerca de un borde, hacia dentro
+      var LADOS = { top: [0, -12], bottom: [0, 12], right: [12, 0], left: [-12, 0] };
+      function orientar(ll) {
+        var c = mapa.latLngToContainerPoint(ll), t = mapa.getSize();
+        var lado = c.x < 130 ? "right" : c.x > t.x - 130 ? "left" : c.y < 110 ? "bottom" : "top";
+        if (globo.options.direction !== lado) {
+          globo.options.direction = lado;
+          globo.options.offset = L.point(LADOS[lado]);
+          if (mapa.hasLayer(globo)) mapa.closeTooltip(globo);
+        }
+      }
       function ensenar(ll) {
-        if (!ll || !ctl.ver.checked || !m.limites.contains(ll)) { quitar(); return; }
+        if (!ll) { quitar(); return; }
+        // sobre la línea de la ruta: kilómetro, pendiente y el viento al pasar
+        var enRuta = opciones.globoRuta ? opciones.globoRuta(ll, ctl.ver.checked) : null;
+        if (enRuta) {
+          donde = ll;
+          orientar(enRuta.ll);
+          globo.setLatLng(enRuta.ll).setContent(enRuta.html);
+          if (!mapa.hasLayer(globo)) mapa.openTooltip(globo);
+          return;
+        }
+        if (!ctl.ver.checked || !m.limites.contains(ll)) { quitar(); return; }
         donde = ll;
+        orientar(ll);
         var w = viento(ll.lat, ll.lng, actual);
         globo
           .setLatLng(ll)
@@ -326,7 +348,7 @@
         return !!(t && t.classList && t.classList.contains("leaflet-interactive"));
       }
       if (tocar()) {
-        mapa.on("click", function (e) { if (sobreUnaRuta(e)) quitar(); else ensenar(e.latlng); });
+        mapa.on("click", function (e) { if (opciones.saltarRutas && sobreUnaRuta(e)) quitar(); else ensenar(e.latlng); });
       } else {
         mapa.on("mousemove", function (e) { ensenar(e.latlng); });
         mapa.on("mouseout", quitar);
@@ -381,9 +403,52 @@
     };
     var lineas = L.layerGroup();
     var verLineas = true;
+    // lo último calculado, para el globo al pasar por la ruta
+    var ultimo = null; // { iSalida, segundos, horas, viento }
     // el planificador pone su propio horario de paso (modelo de potencia y
     // paradas) y 7 días de previsión; la ficha de ruta, una media fija
     var plan = r.plan || {};
+
+    /**
+     * Si el cursor (o el dedo) está sobre la ruta, a menos de 16 px de la
+     * línea: el kilómetro, la pendiente y la altitud de ese punto y, con el
+     * viento a la vista, el que habrá al pasar por ahí y cómo te pilla.
+     */
+    function globoDeRuta(ll, conViento) {
+      var mapa = r.mapa;
+      var c = mapa.latLngToContainerPoint(ll);
+      var mejor = -1, mejorD = Infinity;
+      for (var i = 0; i < perfil.length; i++) {
+        var q = mapa.latLngToContainerPoint([perfil[i][3], perfil[i][4]]);
+        var d = (q.x - c.x) * (q.x - c.x) + (q.y - c.y) * (q.y - c.y);
+        if (d < mejorD) { mejorD = d; mejor = i; }
+      }
+      if (mejor < 0 || mejorD > 16 * 16) return null;
+      var p = perfil[mejor];
+      var coma = function (n, dec) { return n.toFixed(dec).replace(".", ","); };
+      var pend = p[2] || 0;
+      var html =
+        '<span class="gv-ruta"><b>km ' + coma(p[0] / 1000, 1) + "</b> · <b>" + (pend > 0 ? "+" : pend < 0 ? "−" : "") + coma(Math.abs(pend), 1) + " %</b>" +
+        (p[1] !== null && p[1] !== undefined ? " · " + Math.round(p[1]) + " m" : "") + "</span>";
+      if (conViento && ultimo) {
+        var s = ultimo.segundos ? ultimo.segundos[mejor] : p[0] / vel;
+        var h = Math.min(ultimo.horas.length - 1, ultimo.iSalida + Math.floor(s / 3600 + 0.5));
+        var w = ultimo.viento(p[3], p[4], h);
+        var a = perfil[Math.max(0, mejor - 1)], b = perfil[Math.min(perfil.length - 1, mejor + 1)];
+        var rel = "lateral";
+        if (a[3] !== b[3] || a[4] !== b[4]) {
+          var dif = diferencia(rumbo([a[3], a[4]], [b[3], b[4]]), w.dir);
+          rel = dif < LIMITE_CARA ? "de cara" : dif > LIMITE_FAVOR ? "a favor" : "lateral";
+        }
+        var claseRel = rel === "de cara" ? "cara" : rel === "a favor" ? "favor" : "lateral";
+        var paso = ultimo.horas[ultimo.iSalida] + s * 1000;
+        html +=
+          '<span class="gv-linea"><span class="gv-punto" style="background:' + colorDe(w.vel) + '"></span>' +
+          "<b>" + kmh(w.vel) + " km/h</b> del " + deDonde(w.dir) + ' · <span class="gv-rel gv-' + claseRel + '">' + rel + "</span></span>" +
+          '<span class="gv-rachas">' + (w.rachas ? "rachas de " + kmh(w.rachas) + " km/h · " : "") + "pasas a las " + FORMATO_HORA.format(new Date(paso)) + "</span>";
+      }
+      return { ll: L.latLng(p[3], p[4]), html: html };
+    }
 
     vientoEnMapa(r.mapa, r.linea.getBounds().pad(0.35), {
       dias: plan.dias || 3,
@@ -401,9 +466,13 @@
         if (si) lineas.addTo(r.mapa);
         else r.mapa.removeLayer(lineas);
       },
+      globoRuta: function (ll, conViento) {
+        return globoDeRuta(ll, conViento);
+      },
       alCambiar: function (iSalida, viento, horas) {
         // segundos desde la salida hasta cada punto del perfil, si los da el plan
         var segundos = plan.tiempoDePaso ? plan.tiempoDePaso(iSalida, viento, horas) : null;
+        ultimo = { iSalida: iSalida, segundos: segundos, horas: horas, viento: viento };
         // el viento de cada tramo, a la hora a la que pasarías por él
         function vientoEn(p, metros, i) {
           var s = segundos ? segundos[i] : metros / vel;
@@ -470,7 +539,7 @@
   // ------------------------------------------------------- mapa de rutas
   function montarExplorar(r) {
     if (!r.mapa || !r.limites || !r.limites.isValid()) return;
-    vientoEnMapa(r.mapa, r.limites.pad(0.08), {});
+    vientoEnMapa(r.mapa, r.limites.pad(0.08), { saltarRutas: true });
   }
 
   // ------------------------------------------------------------ arranque

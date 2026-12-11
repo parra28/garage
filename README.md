@@ -507,6 +507,11 @@ licencia CC BY 4.0) para los próximos tres días, con la misma configuración
 - **El viento en un punto:** al tocar el mapa en el móvil, o al pasar el
   ratón en el ordenador, un globo da los km/h, la dirección y las rachas.
   Tocar una ruta en el mapa de rutas abre su ficha, no el globo.
+- **Sobre la ruta** (en la ficha y en el planificador), si el cursor o el
+  dedo está a menos de 16 px de la línea, el globo da además el kilómetro, la
+  pendiente y la altitud de ese punto, y el viento que habrá al pasar por
+  ahí: km/h, dirección, si va de cara, lateral o a favor, rachas y hora de
+  paso. Cerca de un borde del mapa el globo sale hacia dentro.
 - **Un control en la esquina**, plegado en el móvil: la hora, el viento en el
   centro del mapa, la escala de colores y "Ver en el mapa".
 
