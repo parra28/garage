@@ -58,6 +58,31 @@ export function aligerar(elementos, trazado, distancia) {
     .sort((a, b) => (a.type === b.type ? a.id - b.id : a.type < b.type ? -1 : 1));
 }
 
+/** Una consulta mínima a cada servidor, para el log: cómo está cada uno hoy. */
+async function probarServidores(r) {
+  const q = cerca.consulta(cerca.cajas(r.trazado, r.distancia).slice(0, 1), [{ tipo: "gasolinera", radio: 100 }]);
+  for (const servidor of cerca.SERVIDORES) {
+    const t0 = Date.now();
+    let linea;
+    try {
+      const res = await fetch(servidor, {
+        method: "POST",
+        headers: Object.assign({ "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" }, cerca.opciones.cabeceras),
+        body: "data=" + encodeURIComponent(q),
+        signal: AbortSignal.timeout(30000),
+      });
+      const texto = await res.text();
+      let json = true;
+      try { JSON.parse(texto); } catch (e) { json = false; }
+      linea = `${res.status} ${res.headers.get("content-type") || "?"}${json ? "" : ` no es JSON: «${texto.replace(/\s+/g, " ").slice(0, 200)}»`}`;
+    } catch (e) {
+      linea = `sin respuesta (${e.name === "TimeoutError" ? "30 s" : e.message})`;
+    }
+    console.log(`  ${nombreServidor(servidor).padEnd(26)} ${linea} · ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  }
+  console.log("");
+}
+
 async function main() {
   const pedidas = process.argv.slice(2);
   let archivos;
@@ -70,6 +95,10 @@ async function main() {
   await mkdir(DIR_OSM, { recursive: true });
   const slugs = archivos.map((f) => f.replace(/\.json$/, "")).filter((s) => !pedidas.length || pedidas.includes(s));
   const pedidos = Object.keys(cerca.BUSQUEDAS).map((tipo) => ({ tipo, radio: RADIO_OSM }));
+  if (slugs.length) {
+    console.log("  Servidores:");
+    await probarServidores(JSON.parse(await readFile(path.join(DIR_RUTAS, slugs[0] + ".json"), "utf8")));
+  }
   let cambiadas = 0, fallidas = 0;
   for (let n = 0; n < slugs.length; n++) {
     const slug = slugs[n];

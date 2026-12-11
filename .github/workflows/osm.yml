@@ -9,6 +9,11 @@ on:
   schedule:
     - cron: "23 3 * * 1"
   workflow_dispatch:
+    inputs:
+      rutas:
+        description: "Solo estas rutas (slugs separados por espacios); vacío para todas"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -33,7 +38,9 @@ jobs:
         run: node src/build.mjs
 
       - name: Descargar lo que hay cerca de cada ruta
-        run: node src/osm-rutas.mjs
+        env:
+          RUTAS: ${{ github.event.inputs.rutas }}
+        run: node src/osm-rutas.mjs $RUTAS
 
       - name: Guardar los cambios
         id: guardar

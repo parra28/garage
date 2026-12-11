@@ -312,8 +312,9 @@ async function pedir(servidor, grupo, pedidos, senal) {
     if (r.status === 429 || r.status === 503) throw fallo("ocupado");
     if (r.status === 504 || r.status === 502) throw fallo("tiempo");
     if (!r.ok) throw fallo("servidor");
-    let datos;
-    try { datos = await r.json(); } catch (e) { throw fallo("servidor"); }
+    let datos, texto = "";
+    try { texto = await r.text(); datos = JSON.parse(texto); }
+    catch (e) { throw fallo("servidor: no es JSON (" + (r.headers.get("content-type") || "?") + ") «" + texto.replace(/\s+/g, " ").slice(0, 160) + "»"); }
     // si se pasa de tiempo o de memoria contesta 200 con un aviso y datos a medias
     if (datos.remark && /timed out|timeout|out of memory|runtime error/i.test(datos.remark)) throw fallo("tiempo");
     anotar(r.status, "bien");
