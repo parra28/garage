@@ -1,7 +1,7 @@
 // El Garaje - la portada.
 //
 // Con las mismas plantillas que el resto de la web: una foto grande con el
-// titular, una ficha por seccion y las ultimas rutas. Para anadir una seccion
+// titular, una ficha por seccion (rutas, planificador y gimnasio) y las ultimas rutas. Para anadir una seccion
 // nueva basta con sumar una entrada a secciones().
 
 import { esc } from "./content.mjs";
@@ -14,6 +14,10 @@ const FLECHA = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h9M6.5 
 function secciones({ base, rutas, rutinas }) {
   const fotoRuta = rutas.flatMap((r) => (r.fotos || []).map((f) => ({ r, f })))[0];
   const rutina = rutinas.find((r) => r.gifs && r.gifs.length);
+  // el planificador: la bici cargada en el carril (el primer dia del minibikepacking de vuelta)
+  const fotoPlan =
+    rutas.flatMap((r) => (r.fotos || []).map((f) => ({ r, f }))).find((x) => x.r.slug === "gravel-pedroso-sevilla" && /bici/i.test(x.f.archivo)) ||
+    rutas.flatMap((r) => (r.fotos || []).map((f) => ({ r, f })))[1];
   return [
     {
       nombre: "Rutas",
@@ -21,6 +25,13 @@ function secciones({ base, rutas, rutinas }) {
       linea: "Rutas en bici con su mapa, su perfil y el GPX para descargar.",
       cifra: `${entero(rutas.length)} rutas`,
       img: fotoRuta ? `${base}fotos/${fotoRuta.r.slug}/${encodeURIComponent(fotoRuta.f.archivo)}` : "",
+    },
+    {
+      nombre: "Planificador",
+      href: `${base}planificar/`,
+      linea: "Sube cualquier GPX: hora de llegada con tu FTP, viento y tiempo en ruta, paradas y plan de comida y bebida.",
+      cifra: "Cualquier GPX",
+      img: fotoPlan ? `${base}fotos/${fotoPlan.r.slug}/${encodeURIComponent(fotoPlan.f.archivo)}` : "",
     },
     {
       nombre: "Gimnasio",
@@ -44,7 +55,7 @@ export function paginaPortada({ base, rutas, rutinas, ver = "" }) {
     ${hero ? `<img src="${hero}" alt="" fetchpriority="high">` : ""}
     <div class="inicio-hero-texto">
       <h1 id="hero-h">Rutas y entreno para ciclistas</h1>
-      <p class="inicio-lead">Lo que ruedo y cómo entreno, en un solo sitio: rutas con su GPX, rutinas de gimnasio y lo que vaya llegando.</p>
+      <p class="inicio-lead">Lo que ruedo y cómo entreno, en un solo sitio: rutas con su GPX, un planificador para tus salidas y rutinas de gimnasio.</p>
       <div class="botones">
         ${lista.map((s, i) => `<a class="boton${i === 0 ? " claro" : ""}" href="${s.href}">${esc(s.nombre)}${FLECHA}</a>`).join("")}
       </div>
@@ -101,7 +112,7 @@ export function paginaPortada({ base, rutas, rutinas, ver = "" }) {
   return layout({
     base,
     titulo: "El Garaje",
-    descripcion: "Rutas en bici con su GPX, rutinas de gimnasio y lo que vaya llegando, en un solo sitio.",
+    descripcion: "Rutas en bici con su GPX, un planificador de salidas con tu FTP, el viento y el tiempo, y rutinas de gimnasio.",
     imagen: "",
     contenido,
     scripts: scriptsMapas(ultimas, base, ver),
