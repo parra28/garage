@@ -1137,8 +1137,10 @@ async function iniciar(conf) {
   // ---------------------------------------------- agua y comida en el camino
   // Fuentes, tiendas, gasolineras y bares de OpenStreetMap cerca de la ruta
   // (cerca.js), cada tipo con su casilla y su distancia (guardadas en el
-  // navegador). Se buscan solos al cargar la ruta o cambiar los ajustes, solo
-  // lo que no esté ya guardado, y se pintan en la lista, el mapa y la hoja.
+  // navegador). En las rutas de la web vienen ya descargados (src/osm-rutas.mjs,
+  // cada semana) y solo se filtran aquí; en un GPX propio se buscan solos al
+  // cargarlo o cambiar los ajustes, solo lo que no esté ya guardado, y se ven
+  // según llegan. Se pintan en la lista, el mapa y la hoja.
   const CLAVE_CERCA = "garaje-plan-cerca-ajustes";
   const ICONO_GASOLINERA = trazo("M5 20.5V5a1.5 1.5 0 0 1 1.5-1.5h6A1.5 1.5 0 0 1 14 5v15.5M3.5 20.5h12M5 10h9M14 8.5l3 2.5v6.5a1.5 1.5 0 0 0 3 0V9l-2.5-2.5");
   const ICONOS_CERCA = { agua: TP.fuente.icono, dudosa: TP.fuente.icono, tienda: TP.tienda.icono, gasolinera: ICONO_GASOLINERA, bar: TP.desayuno.icono };
@@ -1175,9 +1177,23 @@ async function iniciar(conf) {
   const cercaAutomatica = new Set(); // lo ya buscado solo en esta visita: no se repite en bucle si falla
   let errorCerca = "";
 
+  /** Lo descargado para las rutas de la web, filtrado por tipo y distancia (null si no hay). */
+  function dePrecalculo(q) {
+    const a = estado.analisis, osm = a && a.osm;
+    if (!osm || !Array.isArray(osm.elementos) || q.radio > (osm.radio || 0)) return null;
+    a.osmFiltrado = a.osmFiltrado || {};
+    const k = q.tipo + "@" + q.radio;
+    if (!a.osmFiltrado[k]) {
+      const yaEnRuta = estado.waypoints.filter((w) => CON_AGUA.includes(w.tipo));
+      a.osmFiltrado[k] = { sitios: cerca.deElementos(osm.elementos, a.trazado, a.distancia, [q], yaEnRuta), fecha: Date.parse(osm.fecha) || 0 };
+    }
+    return a.osmFiltrado[k];
+  }
+
   /**
-   * Junta lo de cada tipo activo: lo recién buscado ("nuevo") o lo guardado.
-   * Los tipos sin nada guardado quedan en "pendientes".
+   * Junta lo de cada tipo activo: lo recién buscado ("nuevo") o, si no, lo
+   * más reciente entre lo guardado en el navegador y lo que trae la ruta de
+   * la web. Los tipos sin nada quedan en "pendientes".
    */
   function combinarCerca(nuevo) {
     const sitios = [], pendientes = [];
@@ -1188,7 +1204,9 @@ async function iniciar(conf) {
         fecha = Math.min(fecha, nuevo.fecha);
         continue;
       }
-      const c = cerca.deCache(claveTipo(q));
+      const guardado = cerca.deCache(claveTipo(q));
+      const precalculo = dePrecalculo(q);
+      const c = guardado && (!precalculo || guardado.fecha > precalculo.fecha) ? guardado : precalculo;
       if (c) { sitios.push(...c.sitios); fecha = Math.min(fecha, c.fecha); }
       else pendientes.push(q);
     }
@@ -1236,6 +1254,13 @@ async function iniciar(conf) {
         yaEnRuta: estado.waypoints.filter((w) => CON_AGUA.includes(w.tipo)),
         senal: yo.control.signal,
         alAvanzar: (i, n) => { yo.paso = i; yo.pasos = n; if (buscandoCerca === yo) pintarCerca(); },
+        // lo que va llegando se enseña ya, sin esperar al resto de la ruta
+        alParcial: (parcial) => {
+          if (buscandoCerca !== yo || !estado.analisis || rutaCerca() !== ruta) return;
+          estado.cerca = combinarCerca({ sitios: parcial, pedidos, fallos: [], fecha: Date.now() });
+          pintarCerca();
+          pintarCercaMapa();
+        },
       });
       // cada tipo por su lado (también los vacíos); a medias no se guarda
       if (!fallos.length) for (const q of pedidos) cerca.aCache(cerca.claveDe(ruta, q.tipo, q.radio), sitios.filter((s) => cerca.BUSQUEDA_DE[s.cat] === q.tipo));
@@ -1285,7 +1310,8 @@ async function iniciar(conf) {
     document.querySelectorAll("[data-cerca-n]").forEach((el) => {
       const k = el.dataset.cercaN;
       const hay = c && ajustesCerca[k].activo && !c.pendientes.some((q) => q.tipo === k);
-      el.textContent = hay ? String(c.sitios.filter((s) => cerca.BUSQUEDA_DE[s.cat] === k).length) : "";
+      const buscando = buscandoCerca && buscandoCerca.pedidos.some((q) => q.tipo === k);
+      el.textContent = buscando ? "…" : hay ? String(c.sitios.filter((s) => cerca.BUSQUEDA_DE[s.cat] === k).length) : "";
     });
     boton.disabled = !estado.analisis || !!buscandoCerca || !activos.length;
     boton.hidden = !estado.analisis || !activos.length || (!buscandoCerca && !errorCerca && (!c || c.pendientes.length === activos.length));
@@ -1296,7 +1322,7 @@ async function iniciar(conf) {
     if (buscandoCerca) {
       const n = buscandoCerca.pasos;
       const que = listaY(buscandoCerca.pedidos.map((q) => cerca.BUSQUEDAS[q.tipo].etiqueta.toLowerCase()));
-      cabeza = `<p class="plan-ayuda plan-cerca-buscando">Buscando ${que} en OpenStreetMap…${n > 1 ? ` (tramo ${buscandoCerca.paso + 1} de ${n})` : ""}</p>`;
+      cabeza = `<p class="plan-ayuda plan-cerca-buscando">Buscando ${que} en OpenStreetMap…${n > 1 ? ` (${buscandoCerca.paso} de ${n} tramos)` : ""}</p>`;
     } else if (errorCerca) {
       cabeza = `<p class="plan-alerta">${esc(errorCerca)}</p>`;
     }
@@ -1304,8 +1330,10 @@ async function iniciar(conf) {
     const fallos = (c.fallos || []).length
       ? `<p class="plan-alerta">No se ha podido buscar ${c.fallos.map((f) => `del km ${decimal(f.desde / 1000)} al ${decimal(f.hasta / 1000)}`).join(", ")}: los servidores de OpenStreetMap no han contestado. Pulsa «Buscar otra vez» dentro de un rato.</p>`
       : "";
-    const pie = `${fallos}<p class="plan-cerca-pie">Buscado ${cuandoSeBusco(c.fecha)} · datos © colaboradores de OpenStreetMap</p>`;
+    const pie = buscandoCerca ? "" : `${fallos}<p class="plan-cerca-pie">Datos de OpenStreetMap ${cuandoSeBusco(c.fecha)} · © colaboradores de OpenStreetMap</p>`;
     const buscados = activos.filter((q) => !c.pendientes.some((x) => x.tipo === q.tipo));
+    // buscando y aún sin nada: solo el «Buscando…», no un «no hay» que aún no se sabe
+    if (!c.sitios.length && buscandoCerca) { caja.innerHTML = cabeza; return; }
     if (!c.sitios.length) {
       const nada = listaY(buscados.map((q) => `${cerca.BUSQUEDAS[q.tipo].etiqueta.toLowerCase()} a menos de ${distanciaTexto(q.radio)}`));
       caja.innerHTML = `${cabeza}<p>OpenStreetMap no tiene ${nada} de la ruta.${buscados.some((q) => q.radio < 1000) ? " Prueba con más distancia." : ""}</p>${pie}`;

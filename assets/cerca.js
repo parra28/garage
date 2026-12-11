@@ -42,8 +42,12 @@ export const BUSQUEDA_DE = Object.fromEntries(Object.entries(BUSQUEDAS).flatMap(
 const LARGO_CAJA = 4000;
 const CAJAS_POR_CONSULTA = 10;
 const MIN_CAJAS = 3;
-// lo que se espera a cada consulta (Overpass corta a los 25 s)
-const ESPERA_CONSULTA = 30000;
+// Overpass corta cada consulta a los 15 s (las pequeñas entran antes en su
+// cola) y aquí se espera un poco más: si no contesta, al siguiente servidor
+const TIMEOUT_OVERPASS = 15;
+const ESPERA_CONSULTA = 18000;
+// consultas a la vez, cada una empezando por un servidor distinto
+const PARALELO = 2;
 // dos pasadas por el mismo sitio, si entre una y otra hay mas de esto (m)
 const SEPARA_PASOS = 1500;
 const R_TIERRA = 6371000;
@@ -187,7 +191,7 @@ export function consulta(grupo, pedidos) {
     }
   }
   // timeout y maxsize bajos: el servidor admite antes las consultas pequeñas
-  return `[out:json][timeout:25][maxsize:67108864];\n(\n${lineas.join("\n")}\n);\nout tags center qt;`;
+  return `[out:json][timeout:${TIMEOUT_OVERPASS}][maxsize:67108864];\n(\n${lineas.join("\n")}\n);\nout tags center qt;`;
 }
 
 /**
@@ -274,6 +278,8 @@ export function sinRepetir(lista, yaEnRuta) {
 
 // --------------------------------------------------------------- red
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Cabeceras extra (el script de src/osm-rutas.mjs se identifica; el navegador no puede). */
+export const opciones = { cabeceras: {} };
 
 /** Una consulta a un servidor: los elementos, o un ErrorCerca. */
 async function pedir(servidor, grupo, pedidos, senal) {
@@ -286,7 +292,7 @@ async function pedir(servidor, grupo, pedidos, senal) {
     try {
       r = await fetch(servidor, {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+        headers: Object.assign({ "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" }, opciones.cabeceras),
         body: "data=" + encodeURIComponent(consulta(grupo, pedidos)),
         signal: control.signal,
       });
@@ -340,44 +346,83 @@ async function pedirGrupo(grupo, ctx, senal) {
 }
 
 /**
- * Busca a lo largo de toda la ruta, consulta a consulta (los servidores
- * limitan las que van a la vez). Si un tramo no sale con ningún servidor,
- * sigue con el resto y lo devuelve en "fallos" ({ desde, hasta } en metros);
- * con dos tramos seguidos sin salir, da los demás por perdidos sin insistir.
+ * Descarga lo que hay cerca de toda la ruta: los elementos de OpenStreetMap
+ * sin situar. Las consultas van de dos en dos, cada una empezando por un
+ * servidor distinto. "alTramo(elementos)" se llama con lo de cada consulta
+ * según llega y "alAvanzar(hechas, total)" al terminar cada una. Si un tramo
+ * no sale con ningún servidor, sigue con el resto y lo devuelve en "fallos"
+ * ({ desde, hasta } en metros); si fallan dos y no ha salido ninguno, no
+ * insiste con los demás.
  */
-export async function buscar({ trazado, distancia, pedidos, yaEnRuta, senal, alAvanzar }) {
-  const lista = [];
-  const fallos = [];
-  let ultimoError = null, seguidos = 0;
-  const ctx = { servidores: SERVIDORES.slice(), limite: CAJAS_POR_CONSULTA, pedidos };
+export async function descargar({ trazado, distancia, pedidos, senal, alAvanzar, alTramo, paralelo = PARALELO }) {
   const gs = grupos(cajas(trazado, distancia));
-  for (let i = 0; i < gs.length; i++) {
-    const tramo = { desde: gs[i][0].desde, hasta: gs[i][gs[i].length - 1].hasta };
-    if (seguidos >= 2) { fallos.push(tramo); continue; }
-    if (alAvanzar) alAvanzar(i, gs.length);
-    try {
-      lista.push(...(await pedirGrupo(gs[i], ctx, senal)));
-      seguidos = 0;
-    } catch (e) {
-      if (e.motivo === "cancelado") throw e;
-      ultimoError = e;
-      seguidos++;
-      fallos.push(tramo);
+  const comun = { limite: CAJAS_POR_CONSULTA, bien: 0, mal: 0, hechas: 0 };
+  const recibidos = [];
+  const fallos = [];
+  let siguiente = 0, ultimoError = null;
+  async function trabajador(k) {
+    const servidores = SERVIDORES.slice(k % SERVIDORES.length).concat(SERVIDORES.slice(0, k % SERVIDORES.length));
+    // el tamaño que funciona se comparte entre los dos
+    const ctx = { servidores, pedidos, get limite() { return comun.limite; }, set limite(v) { comun.limite = Math.min(comun.limite, v); } };
+    while (siguiente < gs.length) {
+      const i = siguiente++;
+      const tramo = { desde: gs[i][0].desde, hasta: gs[i][gs[i].length - 1].hasta };
+      if (comun.mal >= 2 && !comun.bien) fallos.push(tramo);
+      else {
+        try {
+          const el = await pedirGrupo(gs[i], ctx, senal);
+          comun.bien++;
+          recibidos.push(...el);
+          if (alTramo) alTramo(el);
+        } catch (e) {
+          if (e.motivo === "cancelado") throw e;
+          ultimoError = e;
+          comun.mal++;
+          fallos.push(tramo);
+        }
+      }
+      comun.hechas++;
+      if (alAvanzar) alAvanzar(comun.hechas, gs.length);
     }
   }
-  if (fallos.length === gs.length) throw ultimoError || new ErrorCerca("servidor");
+  if (alAvanzar) alAvanzar(0, gs.length);
+  await Promise.all(Array.from({ length: Math.min(paralelo, gs.length) }, (_, k) => trabajador(k)));
+  if (gs.length && fallos.length === gs.length) throw ultimoError || new ErrorCerca("servidor");
   // tramos fallidos seguidos, juntos
+  fallos.sort((a, b) => a.desde - b.desde);
   const juntos = [];
   for (const f of fallos) {
     const u = juntos[juntos.length - 1];
     if (u && u.hasta === f.desde) u.hasta = f.hasta;
     else juntos.push(Object.assign({}, f));
   }
-  // un elemento puede salir en dos cajas
+  return { elementos: unicos(recibidos), fallos: juntos };
+}
+
+/** Un elemento puede salir en dos cajas: una vez cada uno. */
+function unicos(lista) {
   const vistos = new Set();
-  const unicos = lista.filter((e) => (vistos.has(e.type + e.id) ? false : vistos.add(e.type + e.id)));
+  return lista.filter((e) => (vistos.has(e.type + e.id) ? false : vistos.add(e.type + e.id)));
+}
+
+/** Los elementos situados en la ruta, cada tipo a su distancia, y sin repetidos. */
+export function deElementos(elementos, trazado, distancia, pedidos, yaEnRuta) {
   const radios = Object.fromEntries(pedidos.map((q) => [q.tipo, q.radio]));
-  return { sitios: sinRepetir(situar(unicos, trazado, distancia, radios), yaEnRuta), fallos: juntos };
+  return sinRepetir(situar(unicos(elementos), trazado, distancia, radios), yaEnRuta);
+}
+
+/**
+ * Busca a lo largo de toda la ruta y devuelve los sitios ya situados.
+ * "alParcial(sitios)" recibe lo encontrado hasta el momento, consulta a
+ * consulta, para enseñarlo sin esperar al final.
+ */
+export async function buscar({ trazado, distancia, pedidos, yaEnRuta, senal, alAvanzar, alParcial, paralelo }) {
+  const llegados = [];
+  const { elementos, fallos } = await descargar({
+    trazado, distancia, pedidos, senal, alAvanzar, paralelo,
+    alTramo: alParcial ? (el) => { llegados.push(...el); alParcial(deElementos(llegados, trazado, distancia, pedidos, yaEnRuta)); } : null,
+  });
+  return { sitios: deElementos(elementos, trazado, distancia, pedidos, yaEnRuta), fallos };
 }
 
 export class ErrorCerca extends Error {

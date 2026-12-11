@@ -331,6 +331,19 @@ async function versionAssets() {
  */
 const LIB_NAVEGADOR = ["gpx.mjs", "puntos.mjs", "render.mjs", "content.mjs", "formato.mjs", "video.mjs"];
 
+/**
+ * Lo que hay cerca de una ruta en OpenStreetMap (datos/osm/<slug>.json, de
+ * src/osm-rutas.mjs), o null si aún no se ha descargado.
+ */
+async function leerOsm(slug) {
+  try {
+    const d = JSON.parse(await readFile(path.join(RAIZ, "datos", "osm", slug + ".json"), "utf8"));
+    return d && Array.isArray(d.elementos) ? { fecha: d.fecha, radio: d.radio, elementos: d.elementos } : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 /** Copia esos modulos a dist/assets/lib, con ?v= en sus import para la cache. */
 async function copiarLibNavegador(ver) {
   const destino = path.join(DIR_SALIDA, "assets", "lib");
@@ -440,6 +453,8 @@ async function generar() {
           tipo: pt.tipo, etiqueta: pt.etiqueta, texto: pt.texto, aviso: pt.aviso,
           km: pt.km, metros: pt.metros, lat: pt.lat, lon: pt.lon,
         })),
+        // fuentes, tiendas... de OpenStreetMap, si src/osm-rutas.mjs las ha bajado
+        osm: await leerOsm(r.slug),
       })
     );
     for (const foto of r.fotos) {

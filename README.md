@@ -510,11 +510,22 @@ recuperarlo la próxima vez (botón «Olvidar» para borrarlo).
   de ruta (ampliadas por la distancia de cada tipo; los tipos a la misma
   distancia van en un solo filtro), 10 por consulta (unos 40 km), que
   Overpass resuelve con su índice espacial, y la distancia exacta se calcula
-  en el navegador. Si un servidor tarda, está saturado o falla, la misma
-  consulta va al siguiente de los que sugiere overpass-turbo
-  (`overpass-api.de`, `overpass.private.coffee`, `maps.mail.ru`), y el que
-  contesta se queda para el resto; si todos se pasan de tiempo, se parte en
-  dos (hasta 3 cajas) y ese tamaño se recuerda. Un tramo que no sale se avisa
+  en el navegador. Van dos consultas a la vez, cada una empezando por un
+  servidor distinto de los que sugiere overpass-turbo (`overpass-api.de`,
+  `overpass.private.coffee`, `maps.mail.ru`), y lo de cada una se enseña según
+  llega. Overpass corta cada consulta a los 15 s y aquí se espera 18: si un
+  servidor tarda, está saturado o falla, la misma consulta va al siguiente, y
+  el que contesta se queda para el resto; si todos se pasan de tiempo, se
+  parte en dos (hasta 3 cajas) y ese tamaño se recuerda.
+  **En las rutas de la web no se consulta nada:** `src/osm-rutas.mjs`
+  descarga cada lunes (`.github/workflows/osm.yml`, o a mano desde Actions)
+  todo lo de los cuatro tipos a menos de 1 km de cada ruta, con las mismas
+  consultas, y lo guarda en `datos/osm/<slug>.json` (solo posición y
+  etiquetas útiles); el build lo mete en `planificar/rutas/<slug>.json` y el
+  planificador lo filtra por tipo y distancia al momento. Si una ruta no sale
+  entera, se deja lo que había; si no cambia nada, no se reescribe; si cambia,
+  se guarda y se vuelve a publicar la web. «Buscar otra vez» sí consulta en
+  vivo, y lo más reciente de las dos cosas es lo que se ve. Un tramo que no sale se avisa
   con sus km y el resto se enseña igual (sin guardarlo, para repetir la
   próxima vez). Cada sitio se coloca en la ruta con su kilómetro, lo que te
   desvías y la hora a la que pasas, y si la ruta pasa cerca más de una vez
