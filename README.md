@@ -484,9 +484,28 @@ recuperarlo la próxima vez (botón «Olvidar» para borrarlo).
   puesto a mano, y si cae en una bajada de más del 5 % o una subida de más
   del 8 % se mueve al tramo tranquilo más cercano. Con los bidones y el agua
   por hora comprueba dónde se acaba el agua contando las recargas del plan, y
-  sugiere rellenar en la última fuente, tienda o bar marcado antes. Si
+  sugiere rellenar en la última fuente, tienda o bar marcado antes.
+  **El agua según el calor es automática:** el agua por hora que se pone vale
+  hasta 20 °C; por encima, en cada tramo se suma un 5 % por grado con la
+  temperatura prevista a la hora de paso (tope: el doble), y los
+  recordatorios de beber se acercan en los tramos calurosos. Sin previsión
+  (más de 7 días o sin conexión) se usa la cifra tal cual. Si
   cambian la salida, el ritmo o las paradas, avisa de que el plan ha quedado
   anticuado.
+- **Tiempo en ruta:** la misma petición a Open-Meteo trae la temperatura a
+  2 m, la probabilidad de lluvia y la salida y puesta del sol. Cada punto del
+  recorrido toma la de su hora de paso: rango de temperatura, lluvia máxima,
+  hora a la que anochece, una gráfica por kilómetro (temperatura, barras de
+  lluvia y sombreado de noche), una columna «Tiempo» en el horario y avisos
+  de calor (≥ 30 °C), frío (≤ 5 °C), lluvia (≥ 40 %) y luz (desde qué km vas
+  de noche). El globo del mapa y del perfil también lo muestra.
+- **Texto para la grupeta:** «Compartir el plan» genera un texto plano con
+  la ruta, salida, llegada, distancia, desnivel, tiempo en movimiento y
+  parado, ritmo, viento, tiempo en ruta, paradas y avisos con su hora, qué
+  llevar (geles, barritas, sales y agua con sus recargas) y, si es una ruta
+  de la web, el enlace a su ficha. En el
+  móvil abre el menú de compartir (WhatsApp, Telegram…); en el ordenador lo
+  copia al portapapeles, y si no se puede, lo muestra para copiarlo a mano.
 - **Descargar GPX con tus puntos:** el track (el mismo GPX aligerado que se
   descarga de la ruta, o el del archivo cargado) con un `<wpt>` por cada
   parada, recordatorio y aviso, y por cada punto que ya traía la ruta: nombre

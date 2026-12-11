@@ -97,10 +97,10 @@
    * Pide la previsión de todos los puntos en una sola consulta. Devuelve las
    * horas y, para cada punto, { vel: [...], dir: [...], rachas: [...] }.
    */
-  function prevision(puntos, dias, listo) {
+  function prevision(puntos, dias, conTiempo, listo) {
     var lat = puntos.map(function (p) { return p[0].toFixed(3); }).join(",");
     var lon = puntos.map(function (p) { return p[1].toFixed(3); }).join(",");
-    var clave = "garaje-viento:" + dias + ":" + lat + ":" + lon;
+    var clave = "garaje-viento:" + dias + (conTiempo ? ":tiempo" : "") + ":" + lat + ":" + lon;
     try {
       var guardado = JSON.parse(sessionStorage.getItem(clave) || "null");
       if (guardado && Date.now() - guardado.cuando < MEDIA_HORA) return listo(null, guardado.datos);
@@ -109,6 +109,8 @@
     var url =
       API + "?latitude=" + lat + "&longitude=" + lon +
       "&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m" +
+      // el planificador pide también temperatura, lluvia y la luz del día
+      (conTiempo ? ",temperature_2m,precipitation_probability&daily=sunrise,sunset" : "") +
       "&wind_speed_unit=kmh&timeformat=unixtime&forecast_days=" + dias + "&timezone=" + encodeURIComponent(ZONA);
     fetch(url)
       .then(function (r) {
@@ -124,9 +126,20 @@
           horas: horas,
           puntos: lista.map(function (p) {
             var h = p.hourly || {};
-            return { vel: h.wind_speed_10m || [], dir: h.wind_direction_10m || [], rachas: h.wind_gusts_10m || [] };
+            return {
+              vel: h.wind_speed_10m || [], dir: h.wind_direction_10m || [], rachas: h.wind_gusts_10m || [],
+              temp: h.temperature_2m || [], lluvia: h.precipitation_probability || [],
+            };
           }),
         };
+        // salida y puesta del sol de cada día, del primer punto de la malla
+        var diario = lista[0] && lista[0].daily;
+        if (diario && diario.sunrise && diario.sunset) {
+          datos.sol = {
+            sale: diario.sunrise.map(function (t) { return t * 1000; }),
+            pone: diario.sunset.map(function (t) { return t * 1000; }),
+          };
+        }
         try { sessionStorage.setItem(clave, JSON.stringify({ cuando: Date.now(), datos: datos })); } catch (e) {}
         listo(null, datos);
       })
@@ -150,7 +163,7 @@
     }
     return function (lat, lon, h) {
       var a = indice(m.lats, lat), b = indice(m.lons, lon);
-      var u = 0, v = 0, rachas = 0;
+      var u = 0, v = 0, rachas = 0, temp = 0, lluvia = 0, hayTemp = false, hayLluvia = false;
       [[0, 0], [0, 1], [1, 0], [1, 1]].forEach(function (d) {
         var peso = (d[0] ? a.f : 1 - a.f) * (d[1] ? b.f : 1 - b.f);
         if (!peso) return;
@@ -159,8 +172,13 @@
         u += peso * -vel * Math.sin(dir);
         v += peso * -vel * Math.cos(dir);
         rachas += peso * (p.rachas[h] || 0);
+        if (p.temp && p.temp[h] !== undefined && p.temp[h] !== null) { temp += peso * p.temp[h]; hayTemp = true; }
+        if (p.lluvia && p.lluvia[h] !== undefined && p.lluvia[h] !== null) { lluvia += peso * p.lluvia[h]; hayLluvia = true; }
       });
-      return { vel: Math.sqrt(u * u + v * v), dir: (grados(Math.atan2(-u, -v)) + 360) % 360, rachas: rachas };
+      return {
+        vel: Math.sqrt(u * u + v * v), dir: (grados(Math.atan2(-u, -v)) + 360) % 360, rachas: rachas,
+        temp: hayTemp ? temp : null, lluvia: hayLluvia ? lluvia : null,
+      };
     };
   }
 
@@ -280,7 +298,7 @@
     var deslizadores = [ctl.rango].concat(opciones.deslizadores || []);
     var etiquetas = [ctl.hora].concat(opciones.etiquetas || []);
 
-    prevision(m.puntos, opciones.dias || 3, function (error, datos) {
+    prevision(m.puntos, opciones.dias || 3, !!opciones.tiempo, function (error, datos) {
       if (error) {
         ctl.sinDatos();
         if (opciones.alFallar) opciones.alFallar(error);
@@ -380,7 +398,7 @@
 
       campo.mostrar(true);
       elegir(inicio);
-      if (opciones.alCargar) opciones.alCargar({ elegir: elegir, horas: horas, inicio: inicio, maximo: maximo, viento: viento });
+      if (opciones.alCargar) opciones.alCargar({ elegir: elegir, horas: horas, inicio: inicio, maximo: maximo, viento: viento, sol: datos.sol || null });
     });
   }
 
@@ -445,6 +463,9 @@
         html +=
           '<span class="gv-linea"><span class="gv-punto" style="background:' + colorDe(w.vel) + '"></span>' +
           "<b>" + kmh(w.vel) + " km/h</b> del " + deDonde(w.dir) + ' · <span class="gv-rel gv-' + claseRel + '">' + rel + "</span></span>" +
+          (w.temp !== null && w.temp !== undefined
+            ? '<span class="gv-linea">' + Math.round(w.temp) + " °C" + (w.lluvia !== null && w.lluvia !== undefined ? " · lluvia " + Math.round(w.lluvia) + " %" : "") + "</span>"
+            : "") +
           '<span class="gv-rachas">' + (w.rachas ? "rachas de " + kmh(w.rachas) + " km/h · " : "") + "pasas a las " + FORMATO_HORA.format(new Date(paso)) + "</span>";
       }
       return { ll: L.latLng(p[3], p[4]), html: html };
@@ -452,6 +473,7 @@
 
     vientoEnMapa(r.mapa, r.linea.getBounds().pad(0.35), {
       dias: plan.dias || 3,
+      tiempo: !!plan.tiempo,
       deslizadores: [document.getElementById("viento-hora")],
       etiquetas: [document.getElementById("viento-hora-texto")],
       horasDeMargen: plan.duracionHoras ? Math.ceil(plan.duracionHoras()) : Math.ceil(total / vel / 3600),

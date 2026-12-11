@@ -1035,7 +1035,7 @@ export function paginaPlanificar({ base, rutas, ver = "" }) {
       <label class="plan-campo"><span>Beber cada</span><span class="plan-unidad"><input type="number" id="plan-beber" min="5" max="90" step="1" inputmode="numeric" value="20"> min</span></label>
       <label class="plan-campo"><span>Bidones</span><span class="plan-unidad"><input type="number" id="plan-bidones" min="0" max="6" step="1" inputmode="numeric" value="2"> ×</span></label>
       <label class="plan-campo"><span>Capacidad del bidón</span><span class="plan-unidad"><input type="number" id="plan-bidon-ml" min="250" max="2000" step="50" inputmode="numeric" value="750"> ml</span></label>
-      <label class="plan-campo"><span>Agua por hora</span><span class="plan-unidad"><input type="number" id="plan-agua" min="100" max="2000" step="50" inputmode="numeric" value="500"> ml/h</span></label>
+      <label class="plan-campo"><span>Agua por hora <small>hasta 20 °C</small></span><span class="plan-unidad"><input type="number" id="plan-agua" min="100" max="2000" step="50" inputmode="numeric" value="500"> ml/h</span></label>
     </div>
     <label class="plan-check"><input type="checkbox" id="plan-barritas"> Barritas en vez de geles en la primera mitad</label>
     <label class="plan-campo plan-campo-corto" id="plan-g-barrita-campo" hidden><span>Gramos por barrita</span><span class="plan-unidad"><input type="number" id="plan-g-barrita" min="5" max="100" step="1" inputmode="numeric" value="30"> g</span></label>
@@ -1044,7 +1044,7 @@ export function paginaPlanificar({ base, rutas, ver = "" }) {
       <button type="button" id="plan-quitar-auto">Quitar los automáticos</button>
     </div>
     <div class="plan-comida-resumen" id="plan-comida-resumen" role="status" aria-live="polite">Carga una ruta para generar el plan.</div>
-    <p class="plan-ayuda">Los recordatorios se reparten por tiempo, con tu horario de paso, y evitan las bajadas y las subidas duras. Los valores de arriba son orientativos: lo que necesita cada uno depende de la intensidad, del calor y de la persona.</p>
+    <p class="plan-ayuda">Los recordatorios se reparten por tiempo, con tu horario de paso, y evitan las bajadas y las subidas duras. <b>El agua sube sola con el calor</b> de cada tramo a la hora a la que pasas: cada grado por encima de 20 °C suma un 5 % a tus ml/h, como mucho el doble, y los avisos de beber se acercan en la misma medida. Los valores son orientativos: lo que necesita cada uno depende de la intensidad, del calor y de la persona.</p>
   </section>
 </div>
 

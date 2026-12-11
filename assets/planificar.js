@@ -67,6 +67,14 @@ async function iniciar(conf) {
   // waypoints del GPX donde hay agua: sirven para sugerir dónde rellenar
   const CON_AGUA = ["fuente", "tienda", "desayuno", "comida"];
 
+  // El agua sube con el calor, sola: los ml/h que pone cada uno valen hasta
+  // 20 °C y cada grado por encima suma un 5 %, como mucho el doble (a 30 °C,
+  // un 50 % más). Es una regla sencilla y orientativa, no una medida de sudor.
+  const AGUA_HASTA = 20, AGUA_POR_GRADO = 0.05, AGUA_TOPE = 2;
+  const factorCalor = (t) => (t === null || t === undefined ? 1 : Math.min(AGUA_TOPE, 1 + Math.max(0, t - AGUA_HASTA) * AGUA_POR_GRADO));
+  // avisos del tiempo en ruta
+  const CALOR = 30, FRIO = 5, LLUVIA = 40;
+
   // -------------------------------------------------- almacenamiento local
   function leer(clave) {
     try { return JSON.parse(localStorage.getItem(clave) || "null"); } catch (e) { return null; }
@@ -182,6 +190,8 @@ async function iniciar(conf) {
     viento: null,
     horas: null,
     ultimo: null, // el último horario calculado
+    sol: null, // { sale: [ms], pone: [ms] } de cada día de la previsión
+    tiempo: null, // { temp: [], lluvia: [], noche: [] } por punto del perfil, a la hora de paso
   };
   let contador = 0;
   const nuevoId = () => "p" + Date.now().toString(36) + (contador++).toString(36);
@@ -462,6 +472,7 @@ async function iniciar(conf) {
         Descargar GPX con tus puntos
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 20h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
+      <button type="button" class="plan-compartir" id="plan-compartir">${navigator.share ? "Compartir el plan" : "Copiar el plan"}</button>
       <p class="plan-ayuda" id="plan-descargar-pie"></p>
     </div>
   </section>
@@ -472,6 +483,11 @@ async function iniciar(conf) {
   </section>
 
   ${render.panelViento("Las flechas dan el viento a la hora elegida. Los colores de la ruta, el horario y la llegada usan el de la hora a la que pasarías por cada tramo con tu ritmo.")}
+
+  <section class="panel c12 plan-tiempo">
+    <h2 class="titulo-panel">Tiempo en ruta</h2>
+    <div id="plan-tiempo"><p class="plan-ayuda">Cargando la previsión…</p></div>
+  </section>
 
   ${a.conAltitud ? `<section class="panel ajustado c12">${render.silueta(a.perfil, { puntos: enPerfil, subidas: a.subidas || [], hero: true })}</section>` : ""}
 
@@ -493,7 +509,7 @@ async function iniciar(conf) {
 
   <section class="panel c7 plan-horario-panel">
     <h2 class="titulo-panel">Horario de paso</h2>
-    <div class="tabla-scroll"><table class="plan-horario"><thead><tr><th>Km</th><th>Hora</th><th>Altitud</th><th>Viento</th></tr></thead><tbody id="plan-horario"></tbody></table></div>
+    <div class="tabla-scroll"><table class="plan-horario"><thead><tr><th>Km</th><th>Hora</th><th>Altitud</th><th>Tiempo</th><th>Viento</th></tr></thead><tbody id="plan-horario"></tbody></table></div>
   </section>`;
     res.hidden = false;
 
@@ -514,6 +530,7 @@ async function iniciar(conf) {
       })),
       plan: {
         dias: DIAS,
+        tiempo: true,
         duracionHoras: () => (estado.ultimo ? estado.ultimo.total / 3600 : 4),
         tiempoDePaso: (iSalida, viento, horas) => {
           estado.iSalida = iSalida;
@@ -530,6 +547,7 @@ async function iniciar(conf) {
         },
         alCargar: (api) => {
           estado.api = api;
+          estado.sol = api.sol || null;
           elegirSalida(estado.salidaDeseada);
         },
         alFallar: () => {
@@ -544,6 +562,8 @@ async function iniciar(conf) {
           let texto = "a las " + hora(u.salida + u.segundos[i] * 1000);
           const w = vientoEnPunto(i);
           if (w) texto += " · viento " + Math.round(w.vel) + " km/h " + w.relacion;
+          const t = estado.tiempo;
+          if (t && t.temp[i] !== null) texto += " · " + Math.round(t.temp[i]) + " °C" + (t.lluvia[i] !== null ? " · lluvia " + Math.round(t.lluvia[i]) + " %" : "") + (t.noche[i] ? " · de noche" : "");
           return texto;
         },
         alTocarRuta: (metros) => abrirAnadir(metros),
@@ -573,10 +593,37 @@ async function iniciar(conf) {
     return { vel: w.vel, dir: w.dir, relacion, clase, de: GV ? GV.deDonde(w.dir) : "" };
   }
 
+  /** ¿Es de noche a esa hora? Entre la puesta de un día y la salida del siguiente. */
+  function esNoche(ms) {
+    const sol = estado.sol;
+    if (!sol) return false;
+    return !sol.sale.some((sale, d) => ms >= sale && ms <= sol.pone[d]);
+  }
+
+  /** Temperatura, lluvia y luz en cada punto del perfil, a la hora de paso. */
+  function tiempoEnRuta() {
+    const u = estado.ultimo, a = estado.analisis;
+    if (!u || !u.conViento || !estado.viento || !estado.horas) return null;
+    const p = a.perfil;
+    const temp = [], lluvia = [], noche = [];
+    let hay = false;
+    for (let i = 0; i < p.length; i++) {
+      const ms = u.salida + u.segundos[i] * 1000;
+      const h = Math.max(0, Math.min(estado.horas.length - 1, Math.round((ms - estado.horas[0]) / 3600000)));
+      const w = estado.viento(p[i][3], p[i][4], h);
+      temp.push(w.temp === undefined ? null : w.temp);
+      lluvia.push(w.lluvia === undefined ? null : w.lluvia);
+      noche.push(esNoche(ms));
+      if (w.temp !== null && w.temp !== undefined) hay = true;
+    }
+    return hay ? { temp, lluvia, noche } : null;
+  }
+
   function pintarTiempos() {
     const u = estado.ultimo;
     const a = estado.analisis;
     if (!u || !a || !$("plan-mov")) return;
+    estado.tiempo = tiempoEnRuta();
     $("plan-mov").textContent = duracion(u.movimiento);
     $("plan-llegada").textContent = hora(u.salida + u.total * 1000);
     $("plan-llegada-etiqueta").textContent = "Llegada · " + F_DIA.format(new Date(u.salida + u.total * 1000)).replace(".", "") + (u.parado ? ` · ${duracion(u.parado)} parado` : "");
@@ -626,16 +673,123 @@ async function iniciar(conf) {
           <td>${decimal(mk.metros / 1000)}${etiqueta ? `<small>${etiqueta}</small>` : ""}</td>
           <td>${hora(t)}</td>
           <td>${p[i][1] === null ? "—" : entero(p[i][1]) + " m"}</td>
+          <td>${celdaTiempo(i)}</td>
           <td>${mk.llegada || (pt && pt.grupo === "recordatorio") ? "" : viento}</td>
         </tr>`;
       })
       .join("");
 
+    pintarTiempo();
     pintarResumenComida();
     const n = puntosDelPlan().length;
     $("plan-descargar-pie").textContent = n
       ? `El track y ${n} ${n === 1 ? "punto" : "puntos"} (paradas, recordatorios, avisos y los que ya traía la ruta), cada uno con su kilómetro y la hora a la que pasas con la salida elegida.`
       : "Aún no hay puntos: toca la ruta para añadir paradas, recordatorios o avisos, o genera el plan de comida y bebida.";
+  }
+
+  // ------------------------------------------------------ tiempo en ruta
+  function celdaTiempo(i) {
+    const t = estado.tiempo;
+    if (!t || t.temp[i] === null) return '<span class="plan-sin">—</span>';
+    const calor = t.temp[i] >= CALOR ? " es-calor" : t.temp[i] <= FRIO ? " es-frio" : "";
+    return `<span class="plan-temp${calor}">${Math.round(t.temp[i])} °C</span>` +
+      (t.lluvia[i] !== null && t.lluvia[i] >= 10 ? ` <span class="plan-lluvia${t.lluvia[i] >= LLUVIA ? " es-alta" : ""}">${Math.round(t.lluvia[i])} %</span>` : "") +
+      (t.noche[i] ? ' <span class="plan-noche">de noche</span>' : "");
+  }
+
+  /** Tramos seguidos (índices del perfil) que cumplen una condición. */
+  function tramos(cumple) {
+    const p = estado.analisis.perfil, res = [];
+    let ini = null;
+    for (let i = 0; i < p.length; i++) {
+      if (cumple(i)) { if (ini === null) ini = i; }
+      else if (ini !== null) { res.push([ini, i - 1]); ini = null; }
+    }
+    if (ini !== null) res.push([ini, p.length - 1]);
+    return res;
+  }
+
+  /** Lo que hay que saber del tiempo: frases cortas, para la página y el texto. */
+  function avisosTiempo() {
+    const t = estado.tiempo, u = estado.ultimo, p = estado.analisis.perfil;
+    if (!t) return [];
+    const kmDe = (i) => decimal(p[i][0] / 1000);
+    const horaDe = (i) => hora(u.salida + u.segundos[i] * 1000);
+    const avisos = [];
+    const temps = t.temp.filter((x) => x !== null);
+    const iMax = t.temp.indexOf(Math.max(...temps)), iMin = t.temp.indexOf(Math.min(...temps));
+    const calor = tramos((i) => t.temp[i] !== null && t.temp[i] >= CALOR);
+    if (calor.length) avisos.push({ tipo: "calor", texto: `Calor: pasas de ${CALOR} °C desde el km ${kmDe(calor[0][0])} (${horaDe(calor[0][0])}), con ${Math.round(t.temp[iMax])} °C como máximo hacia el km ${kmDe(iMax)}.` });
+    if (t.temp[iMin] <= FRIO) avisos.push({ tipo: "frio", texto: `Frío: ${Math.round(t.temp[iMin])} °C hacia el km ${kmDe(iMin)} (${horaDe(iMin)}).` });
+    const lluvia = tramos((i) => t.lluvia[i] !== null && t.lluvia[i] >= LLUVIA);
+    if (lluvia.length) {
+      const pico = Math.max(...t.lluvia.filter((x) => x !== null));
+      const tr = lluvia[0];
+      avisos.push({ tipo: "lluvia", texto: `Lluvia: hasta un ${Math.round(pico)} % de probabilidad${lluvia.length === 1 ? ` entre el km ${kmDe(tr[0])} y el ${kmDe(tr[1])} (${horaDe(tr[0])}–${horaDe(tr[1])})` : ` en ${lluvia.length} tramos, el primero desde el km ${kmDe(tr[0])} (${horaDe(tr[0])})`}.` });
+    }
+    const noche = tramos((i) => t.noche[i]);
+    if (noche.length) {
+      const ultimo = p.length - 1;
+      const partes = noche.map(([a, b]) =>
+        a === 0 ? `sales de noche y amanece hacia el km ${kmDe(b)} (${horaDe(b)})` : b === ultimo ? `anochece hacia el km ${kmDe(a)} (${horaDe(a)}): los últimos ${km(p[ultimo][0] - p[a][0])} km van sin luz del día` : `de noche entre el km ${kmDe(a)} y el ${kmDe(b)}`
+      );
+      avisos.push({ tipo: "noche", texto: "Luz: " + partes.join("; ") + ". Lleva luces." });
+    } else if (estado.sol) {
+      avisos.push({ tipo: "luz", texto: "Luz: toda la ruta con luz del día." });
+    }
+    return avisos;
+  }
+
+  /** El panel "Tiempo en ruta": cifras, gráfica a lo largo de la ruta y avisos. */
+  function pintarTiempo() {
+    const caja = $("plan-tiempo");
+    if (!caja) return;
+    const t = estado.tiempo, u = estado.ultimo, p = estado.analisis.perfil;
+    if (!t) {
+      caja.innerHTML = `<p class="plan-ayuda">${u && u.conViento ? "La previsión no trae temperatura para esta zona." : estado.api === null && estado.viento === null ? "Cargando la previsión… Si no carga, el horario se calcula sin tiempo." : "Sin previsión del tiempo."}</p>`;
+      return;
+    }
+    const temps = t.temp.filter((x) => x !== null), lluvias = t.lluvia.filter((x) => x !== null);
+    const tMin = Math.min(...temps), tMax = Math.max(...temps), lMax = lluvias.length ? Math.max(...lluvias) : null;
+    const llegada = u.salida + u.total * 1000;
+    let luz = "";
+    if (estado.sol) {
+      const d = estado.sol.pone.findIndex((pone, k) => llegada <= pone || mismoDia(pone, llegada));
+      if (d >= 0) luz = `anochece ${hora(estado.sol.pone[d])}`;
+    }
+    // la gráfica: temperatura (línea), lluvia (barras) y la noche (sombra), por kilómetro
+    const W = 1000, H = 120, total = p[p.length - 1][0];
+    const X = (m) => ((m / total) * W).toFixed(1);
+    const bajo = Math.floor(tMin - 2), alto = Math.ceil(tMax + 2);
+    const Y = (v) => (H - 8 - ((v - bajo) / (alto - bajo)) * (H - 30)).toFixed(1);
+    const sombra = tramos((i) => t.noche[i]).map(([a, b]) => `<rect class="pt-noche" x="${X(p[a][0])}" y="0" width="${Math.max(2, X(p[b][0]) - X(p[a][0]))}" height="${H}"/>`).join("");
+    const barras = p.map((q, i) => (t.lluvia[i] ? `<rect class="pt-lluvia" x="${X(q[0])}" y="${(H - (t.lluvia[i] / 100) * 50).toFixed(1)}" width="${Math.max(1.5, W / p.length).toFixed(1)}" height="${((t.lluvia[i] / 100) * 50).toFixed(1)}"/>` : "")).join("");
+    const linea = p.map((q, i) => (t.temp[i] === null ? "" : `${X(q[0])},${Y(t.temp[i])}`)).filter(Boolean).join(" ");
+    const marcasKm = [];
+    const pasoKm = total > 80000 ? 20 : total > 40000 ? 10 : 5;
+    for (let k = pasoKm; k * 1000 < total; k += pasoKm) marcasKm.push(`<span style="left:${((k * 1000) / total) * 100}%">${k}</span>`);
+    const avisos = avisosTiempo();
+    caja.innerHTML = `<div class="datos plan-tiempo-datos">
+        ${render.dato(`${Math.round(tMin)}–${Math.round(tMax)}`, "°C", "Temperatura al pasar")}
+        ${lMax !== null ? render.dato(Math.round(lMax), "%", "Lluvia, como mucho") : ""}
+        ${luz ? render.dato(luz.replace("anochece ", ""), "", "Anochece") : ""}
+      </div>
+      <div class="plan-grafica">
+        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Temperatura y probabilidad de lluvia a lo largo de la ruta, a la hora de paso">
+          ${sombra}${barras}
+          <polyline class="pt-temp" points="${linea}"/>
+        </svg>
+        <span class="pt-eje pt-max" style="top:${(Y(tMax) / H) * 100}%">${Math.round(tMax)} °C</span>
+        <span class="pt-eje pt-min" style="top:${(Y(tMin) / H) * 100}%">${Math.round(tMin)} °C</span>
+        <div class="pt-regla">${marcasKm.join("")}</div>
+      </div>
+      <div class="plan-tiempo-leyenda"><span><i class="pt-l-temp"></i>Temperatura</span><span><i class="pt-l-lluvia"></i>Probabilidad de lluvia</span>${t.noche.some(Boolean) ? '<span><i class="pt-l-noche"></i>De noche</span>' : ""}</div>
+      ${avisos.length ? `<ul class="plan-tiempo-avisos">${avisos.map((a) => `<li class="es-${a.tipo}">${esc(a.texto)}</li>`).join("")}</ul>` : ""}
+      <p class="plan-ayuda">Temperatura a 2 m del suelo y probabilidad de lluvia de Open-Meteo, en cada punto a la hora a la que pasarías. Salida y puesta del sol, las de la zona.</p>`;
+  }
+  function mismoDia(a, b) {
+    const f = new Intl.DateTimeFormat("es-ES", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: ZONA });
+    return f.format(new Date(a)) === f.format(new Date(b));
   }
 
   // ------------------------------------------------------- descargar GPX
@@ -670,9 +824,11 @@ async function iniciar(conf) {
       .map((pt) => {
         const t = u ? horaEn(pt.metros, pt.minutos) : null;
         const nombre = (pt.etiqueta + (pt.grupo !== "gpx" && pt.texto ? " · " + pt.texto : "")).slice(0, 40);
+        const ti = estado.tiempo ? indiceEn(pt.metros) : -1;
         const desc = [
           `km ${decimal(pt.km)}`,
           t ? `pasas a las ${hora(t)} (${F_DIA.format(new Date(t)).replace(".", "")})` : "",
+          ti >= 0 && estado.tiempo.temp[ti] !== null ? `${Math.round(estado.tiempo.temp[ti])} °C` : "",
           pt.grupo === "gpx" ? pt.texto : "",
         ].filter(Boolean).join(" · ");
         const ele = altitudEn(pt.metros);
@@ -716,6 +872,70 @@ async function iniciar(conf) {
       tostada("No se ha podido preparar el GPX. Prueba otra vez dentro de un rato.");
     } finally {
       boton.disabled = false;
+    }
+  }
+
+  // ------------------------------------------- el plan, como texto
+  /** El plan para mandarlo a la grupeta: texto plano, sin adornos. */
+  function textoPlan() {
+    const u = estado.ultimo, a = estado.analisis;
+    const aj = ajustes(), cfg = comida();
+    const L = [];
+    L.push(`${estado.nombre} · ${km(a.distancia)} km${a.conAltitud ? ` · ${entero(a.desnivelPositivo)} m de desnivel` : ""}`);
+    L.push(`Salida: ${diaHora(u.salida)} · Llegada: ${hora(u.salida + u.total * 1000)}`);
+    L.push(`${duracion(u.movimiento)} en movimiento${u.parado ? ` y ${duracion(u.parado)} parado` : ""} · media de ${decimal((a.distancia / u.movimiento) * 3.6)} km/h`);
+    if (u.conFtp) L.push(`Ritmo: ${Math.round(u.vatios)} W de media (el ${Math.round(aj.intensidad * 100)} % del FTP)`);
+    const viento = $("viento-resumen");
+    if (u.conViento && viento && viento.textContent.trim()) L.push(`Viento: ${viento.textContent.trim()}`);
+    const t = estado.tiempo;
+    if (t) {
+      const temps = t.temp.filter((x) => x !== null), lluvias = t.lluvia.filter((x) => x !== null);
+      L.push(`Tiempo: de ${Math.round(Math.min(...temps))} a ${Math.round(Math.max(...temps))} °C${lluvias.length ? ` · lluvia como mucho ${Math.round(Math.max(...lluvias))} %` : ""}`);
+      avisosTiempo().filter((x) => x.tipo !== "luz").forEach((x) => L.push(`- ${x.texto}`));
+    }
+    const puntos = puntosDelPlan().filter((pt) => pt.grupo !== "recordatorio");
+    if (puntos.length) {
+      L.push("");
+      L.push("Paradas y avisos:");
+      puntos.forEach((pt) => {
+        const h = horaEn(pt.metros, pt.minutos);
+        L.push(`- km ${decimal(pt.km)}${h ? ` (${hora(h)})` : ""}: ${pt.etiqueta}${pt.texto ? ` · ${pt.texto}` : ""}`);
+      });
+    }
+    const cuenta = (tipo) => estado.plan.filter((x) => x.tipo === tipo).length;
+    const llevar = [];
+    if (cuenta("gel")) llevar.push(`${cuenta("gel")} ${cuenta("gel") === 1 ? "gel" : "geles"}`);
+    if (cuenta("barrita")) llevar.push(`${cuenta("barrita")} ${cuenta("barrita") === 1 ? "barrita" : "barritas"}`);
+    if (cuenta("sales")) llevar.push(`sales (${cuenta("sales")})`);
+    const agua = cuentaAgua(cfg, enMovimiento());
+    llevar.push(`${litros(agua.total)} de agua${cfg.bidones ? ` (${cfg.bidones} × ${entero(cfg.bidonMl)} ml${agua.recargas ? `, rellenando ${agua.recargas} ${agua.recargas === 1 ? "vez" : "veces"}` : ""})` : ""}`);
+    L.push("");
+    L.push(`Llevar: ${llevar.join(", ")}`);
+    if (agua.seco) L.push(`Ojo: sin más recargas, el agua se acaba hacia el km ${decimal(agua.seco.metros / 1000)}.`);
+    if (estado.slug) {
+      L.push("");
+      L.push(`Ruta y GPX: ${new URL(conf.base + "ruta/" + estado.slug + "/", location.href).href}`);
+    }
+    return L.join("\n");
+  }
+
+  async function compartirPlan() {
+    if (!estado.ultimo) return;
+    const texto = textoPlan();
+    if (navigator.share) {
+      try { await navigator.share({ title: estado.nombre, text: texto }); return; }
+      catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    try {
+      await navigator.clipboard.writeText(texto);
+      tostada("Plan copiado: pégalo en el grupo.");
+    } catch (e) {
+      // sin portapapeles: se enseña para copiarlo a mano
+      enHoja = { modo: "texto" };
+      hoja.querySelector(".plan-hoja-titulo").textContent = "El plan, para copiar";
+      cuerpoHoja.innerHTML = `<textarea class="plan-texto" readonly rows="14">${esc(texto)}</textarea>`;
+      hoja.hidden = false;
+      cuerpoHoja.querySelector("textarea").select();
     }
   }
 
@@ -868,6 +1088,7 @@ async function iniciar(conf) {
     const b = e.target.closest("[data-editar]");
     if (b) abrirEditar(b.dataset.editar);
     if (e.target.closest("#plan-descargar")) descargarGpx();
+    if (e.target.closest("#plan-compartir")) compartirPlan();
   });
 
   // añadir por kilómetro desde el formulario
@@ -948,9 +1169,19 @@ async function iniciar(conf) {
         t = siguiente;
       }
     }
-    // beber
+    // beber cada N minutos, que con calor pasan más deprisa: la misma regla
+    // que el agua (a 30 °C, un 50 % más a menudo)
     if (cfg.beber > 0) {
-      for (let t = cfg.beber * 60; t < totalMov - 10 * 60; t += cfg.beber * 60) {
+      const tiempo = estado.tiempo;
+      const necesidad = [0];
+      for (let i = 1; i < mov.length; i++) necesidad.push(necesidad[i - 1] + (mov[i] - mov[i - 1]) * factorCalor(tiempo ? tiempo.temp[i] : null));
+      let i = 0;
+      for (let k = 1; k < 1000; k++) {
+        const objetivo = k * cfg.beber * 60;
+        while (i < necesidad.length && necesidad[i] < objetivo) i++;
+        if (i >= necesidad.length) break;
+        const t = mov[i];
+        if (t > totalMov - 10 * 60) break;
         if (!cerca(["beber"], t, 5 * 60)) poner("beber", t);
       }
     }
@@ -970,32 +1201,35 @@ async function iniciar(conf) {
     if (estado.analisis && estado.plan.length !== antes) cambioPlan();
   }
 
-  /** El agua: dónde se acaba con los bidones y las recargas del plan. */
+  /**
+   * El agua, tramo a tramo: los ml/h de cada uno, subidos con el calor de ese
+   * tramo a la hora de paso, y dónde se acaba con los bidones y las recargas
+   * del plan (las paradas de desayuno y avituallamiento rellenan).
+   */
   function cuentaAgua(cfg, mov) {
     const capacidad = cfg.bidones * cfg.bidonMl;
-    const u = estado.ultimo, a = estado.analisis;
-    const movEn = (metros) => mov[indiceEn(metros)];
-    const recargas = estado.plan.filter((x) => TIPOS[x.tipo].recarga).map((x) => ({ t: movEn(x.metros), metros: x.metros })).sort((x, y) => x.t - y.t);
-    const total = (cfg.agua * u.movimiento) / 3600;
-    if (capacidad <= 0 || cfg.agua <= 0) return { total, capacidad, recargas: recargas.length };
-    let desde = { t: 0, metros: 0 };
-    const tramos = recargas.concat([{ t: u.movimiento, metros: a.distancia, fin: true }]);
-    for (const r of tramos) {
-      const gasto = (cfg.agua * (r.t - desde.t)) / 3600;
-      if (gasto > capacidad) {
-        const tSeco = desde.t + (capacidad / cfg.agua) * 3600;
-        let i = 0;
-        while (i < mov.length - 1 && mov[i] < tSeco) i++;
-        const metrosSeco = estado.analisis.perfil[i][0];
-        // dónde rellenar: el último sitio con agua marcado antes de quedarse seco
-        const sitios = puntosDelPlan().filter((pt) => (pt.grupo === "gpx" && CON_AGUA.includes(pt.tipo)) && pt.metros > desde.metros + 500);
-        const antes = sitios.filter((pt) => pt.metros <= metrosSeco).pop();
-        const despues = sitios.find((pt) => pt.metros > metrosSeco);
-        return { total, capacidad, recargas: recargas.length, seco: { metros: metrosSeco, hora: u.salida + u.segundos[i] * 1000 }, antes, despues, desde };
-      }
-      desde = r;
+    const u = estado.ultimo, a = estado.analisis, p = a.perfil;
+    const tiempo = estado.tiempo;
+    const recargas = new Set(estado.plan.filter((x) => TIPOS[x.tipo].recarga).map((x) => indiceEn(x.metros)));
+    let total = 0, gastado = 0, desde = { metros: 0 }, seco = null, maxFactor = 1;
+    for (let i = 1; i < p.length; i++) {
+      const f = factorCalor(tiempo ? tiempo.temp[i] : null);
+      if (f > maxFactor) maxFactor = f;
+      const ml = (cfg.agua * f * (mov[i] - mov[i - 1])) / 3600;
+      total += ml;
+      gastado += ml;
+      if (!seco && capacidad > 0 && cfg.agua > 0 && gastado > capacidad) seco = { metros: p[i][0], hora: u.salida + u.segundos[i] * 1000, desde: desde };
+      if (recargas.has(i)) { gastado = 0; desde = { metros: p[i][0] }; }
     }
-    return { total, capacidad, recargas: recargas.length };
+    const res = { total, capacidad, recargas: recargas.size, maxFactor, conCalor: !!tiempo };
+    if (seco) {
+      // dónde rellenar: el último sitio con agua marcado antes de quedarse seco
+      const sitios = puntosDelPlan().filter((pt) => pt.grupo === "gpx" && CON_AGUA.includes(pt.tipo) && pt.metros > seco.desde.metros + 500);
+      res.seco = seco;
+      res.antes = sitios.filter((pt) => pt.metros <= seco.metros).pop();
+      res.despues = sitios.find((pt) => pt.metros > seco.metros);
+    }
+    return res;
   }
 
   function pintarResumenComida() {
@@ -1014,9 +1248,14 @@ async function iniciar(conf) {
     if (sales) partes.push(`<b>${sales}</b> de sales`);
     if (beber) partes.push(`<b>${beber}</b> avisos de beber`);
     const agua = cuentaAgua(cfg, mov);
+    const calor = !agua.conCalor
+      ? ` (a ${entero(cfg.agua)} ml/h: sin previsión de temperatura todavía)`
+      : agua.maxFactor > 1.02
+        ? ` (con el calor, hasta un ${Math.round((agua.maxFactor - 1) * 100)} % más en las horas más calurosas)`
+        : " (sin calor que la suba)";
     let html = partes.length
-      ? `<p>Llevas ${partes.join(", ")} para ${duracion(u.movimiento)} en movimiento${gramos ? `: ${entero(gramos)} g de carbohidratos, <b>${entero(gramos / horas)} g por hora</b>${estado.plan.some((x) => TIPOS[x.tipo].come) ? " sin contar lo que comas en las paradas" : ""}` : ""}. Agua: <b>${litros(agua.total)}</b> en total.</p>`
-      : `<p>Pulsa «Generar plan de avituallamiento» y te coloco los recordatorios de comer y beber según tu horario. Agua para esta ruta: <b>${litros(agua.total)}</b>.</p>`;
+      ? `<p>Llevas ${partes.join(", ")} para ${duracion(u.movimiento)} en movimiento${gramos ? `: ${entero(gramos)} g de carbohidratos, <b>${entero(gramos / horas)} g por hora</b>${estado.plan.some((x) => TIPOS[x.tipo].come) ? " sin contar lo que comas en las paradas" : ""}` : ""}. Agua: <b>${litros(agua.total)}</b> en total${calor}.</p>`
+      : `<p>Pulsa «Generar plan de avituallamiento» y te coloco los recordatorios de comer y beber según tu horario. Agua para esta ruta: <b>${litros(agua.total)}</b>${calor}.</p>`;
 
     if (agua.capacidad > 0 && cfg.agua > 0) {
       if (agua.seco) {

@@ -329,6 +329,49 @@ main { padding: 0 0 48px; }
 }
 .plan-descargar:hover { background: #000; }
 .plan-descargar[disabled] { opacity: 0.6; cursor: progress; }
+.plan-compartir {
+  font: inherit; font-weight: 600; font-size: 1rem; background: var(--panel-2); color: var(--tinta);
+  border: 0; border-radius: var(--radio); padding: 13px 18px; cursor: pointer;
+}
+.plan-compartir:hover { background: var(--tinta); color: var(--panel); }
+.plan-texto {
+  width: 100%; font: inherit; font-size: 0.9rem; line-height: 1.45; color: var(--tinta);
+  background: var(--panel-2); border: 0; border-radius: 12px; padding: 12px; resize: vertical;
+}
+/* tiempo en ruta */
+:root { --t-temp: #c2410c; --t-lluvia: #3b82c4; }
+.plan-tiempo-datos { margin-bottom: 12px; }
+.plan-grafica { position: relative; padding-left: 52px; }
+.plan-grafica svg { display: block; width: 100%; height: 130px; background: var(--panel-2); border-radius: 12px; }
+.pt-temp { fill: none; stroke: var(--t-temp); stroke-width: 2.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.pt-lluvia { fill: var(--t-lluvia); opacity: 0.55; }
+.pt-noche { fill: var(--tinta); opacity: 0.1; }
+.pt-eje { position: absolute; left: 0; transform: translateY(-50%); font-size: 0.75rem; color: var(--apagado); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pt-regla { position: relative; height: 18px; }
+.pt-regla span { position: absolute; top: 2px; transform: translateX(-50%); font-size: 0.72rem; color: var(--apagado); font-variant-numeric: tabular-nums; }
+.plan-tiempo-leyenda { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; font-size: 0.8rem; color: var(--apagado); }
+.plan-tiempo-leyenda i { display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; }
+.pt-l-temp { background: var(--t-temp); }
+.pt-l-lluvia { background: var(--t-lluvia); opacity: 0.7; height: 8px !important; vertical-align: 1px !important; }
+.pt-l-noche { background: var(--tinta); opacity: 0.2; height: 8px !important; vertical-align: 1px !important; }
+.plan-tiempo-avisos { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px; }
+.plan-tiempo-avisos li { padding: 9px 12px; border-radius: 12px; background: var(--panel-2); font-size: 0.92rem; }
+.plan-tiempo-avisos li.es-calor { background: #fbe4d6; }
+.plan-tiempo-avisos li.es-frio { background: #dde9f5; }
+.plan-tiempo-avisos li.es-lluvia { background: #dbe8f6; }
+.plan-tiempo-avisos li.es-noche { background: #e3e1ea; }
+.plan-temp { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.plan-temp.es-calor { color: var(--t-temp); font-weight: 700; }
+.plan-temp.es-frio { color: var(--t-lluvia); font-weight: 700; }
+.plan-lluvia { font-size: 0.8rem; color: var(--t-lluvia); white-space: nowrap; }
+.plan-lluvia::before { content: "lluvia "; }
+.plan-lluvia.es-alta { font-weight: 700; }
+.plan-noche { display: inline-block; font-size: 0.72rem; font-weight: 600; color: var(--panel); background: var(--tinta); border-radius: 6px; padding: 1px 5px; }
+@media (max-width: 620px) {
+  .plan-grafica { padding-left: 44px; }
+  .plan-grafica svg { height: 110px; }
+  .plan-lluvia::before { content: ""; }
+}
 .plan-pista-mapa { margin: 0; padding: 10px 16px 12px; font-size: 0.84rem; color: var(--apagado); }
 .ruta-tactil { cursor: copy; }
 .punto-mapa.es-recordatorio { width: 22px; height: 22px; background: var(--bici); border-width: 2px; }
