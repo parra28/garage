@@ -518,6 +518,19 @@ main { padding: 0 0 48px; }
 .plan-cerca-texto small.plan-cerca-dudosa { color: var(--c-dudosa); font-style: italic; }
 .plan-cerca-meta { display: block; font-size: 0.8rem; color: var(--apagado); font-variant-numeric: tabular-nums; }
 .plan-cerca-en-plan { flex: none; font-size: 0.74rem; font-weight: 700; color: var(--viento-favor); background: #e3f0e8; border-radius: 999px; padding: 3px 8px; }
+.plan-cerca-horario.es-abierto { color: var(--viento-favor); font-weight: 600; }
+.plan-cerca-horario.es-cerrado { color: var(--viento-cara); font-weight: 600; }
+.plan-cerca-horario.es-desconocido { color: var(--apagado); font-style: italic; }
+.plan-tramos-agua { background: var(--panel-2); border-radius: 12px; padding: 10px 12px; margin: 4px 0 12px; }
+.plan-tramos-agua p { margin: 0 0 6px; }
+.plan-tramos-agua .plan-ayuda { margin: 6px 0 0; font-size: 0.78rem; }
+.plan-tramos-titulo { font-weight: 700; }
+.plan-tramos-agua ul { list-style: none; margin: 0; padding: 0; font-variant-numeric: tabular-nums; }
+.plan-tramos-agua li { padding: 4px 0; border-top: 1px solid var(--linea); font-size: 0.88rem; }
+.plan-tramos-agua li:first-child { border-top: 0; }
+.plan-tramos-agua li span { color: var(--apagado); }
+.plan-tramos-agua li.es-mucho, .plan-tramos-agua li.es-mucho b { color: var(--viento-cara); }
+.plan-tramos-agua .plan-tramos-aviso { color: var(--viento-cara); font-weight: 600; }
 .plan-cerca-pie { margin-top: 10px !important; font-size: 0.76rem; color: var(--apagado); }
 .cerca-mapa {
   width: 18px; height: 18px; border-radius: 50%; background: var(--panel); border: 2px solid currentColor;

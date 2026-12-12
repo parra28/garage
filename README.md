@@ -543,6 +543,26 @@ recuperarlo la próxima vez (botón «Olvidar» para borrarlo).
   desayuno o comida 30 en los bares), en cada pasada. Lo encontrado se guarda 7 días en el
   navegador («Olvidar» también lo borra) y no se vuelve a pedir; «Buscar otra
   vez» repite todos los tipos encendidos.
+- **Agua por el camino en el plan** (fase 2): con lo encontrado cerca de la
+  ruta, más tus paradas para rellenar y los puntos de la ruta con agua, el
+  planificador busca los **tramos más largos sin agua** (los tres con más
+  agua, de más de 2 km) con lo que tardas, la temperatura máxima y el agua que
+  gastas con tus ml/h y el calor (la misma cuenta que el plan de agua), en
+  rojo si no cabe en tus bidones. No cuentan las fuentes sin confirmar ni lo
+  que esté cerrado cuando pasas. **Horarios:** la etiqueta `opening_hours` de
+  OpenStreetMap se lee en sus formas habituales (días sueltos y en rango,
+  varias franjas, pasada la medianoche, reglas con `;` que corrigen y con `,`
+  que suman, `off`, `24/7`) y se cruza con tu hora de paso, en la hora de
+  Madrid: «abierto a tu hora», «cerrado a tu hora (abre a las 17:00)» u
+  «horario desconocido»; lo que no se entiende (meses, salida del sol,
+  comentarios) queda como desconocido, y los festivos se ignoran. En las 11
+  rutas de la web, 133 de 1.593 sitios tienen horario y se entienden 131.
+  **«Rellenar ahí»**, cuando te quedas sin agua, propone también sitios de
+  OpenStreetMap: de los últimos 10 km antes de quedarte seco, mejor agua
+  confirmada o un punto de la ruta, abierto a tu hora y con poco desvío; al
+  pulsarlo se añade la parada (5 min una fuente, 10 el resto) enlazada al
+  sitio. El **texto para la grupeta** lleva los km de las fuentes potables y
+  de las tiendas, gasolineras o bares, y el tramo más largo sin agua.
 - **Tiempo en ruta:** la misma petición a Open-Meteo trae la temperatura a
   2 m, la probabilidad de lluvia y la salida y puesta del sol. Cada punto del
   recorrido toma la de su hora de paso: rango de temperatura, lluvia máxima,

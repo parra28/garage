@@ -936,6 +936,24 @@ async function iniciar(conf) {
     L.push("");
     L.push(`Llevar: ${llevar.join(", ")}`);
     if (agua.seco) L.push(`Ojo: sin más recargas, el agua se acaba hacia el km ${decimal(agua.seco.metros / 1000)}.`);
+    // agua por el camino, de OpenStreetMap
+    if (estado.cerca && estado.cerca.sitios.length) {
+      const kms = (cats) => {
+        const res = [];
+        for (const x of puntosDeRecarga()) if (x.origen === "osm" && cats.includes(x.sitio.cat) && !res.some((m) => Math.abs(m - x.metros) < 1000)) res.push(x.metros);
+        return res;
+      };
+      const lista = (ms) => ms.slice(0, 12).map((m) => decimal(m / 1000)).join(", ") + (ms.length > 12 ? ` y ${ms.length - 12} más` : "");
+      const fuentes = kms(["agua"]), tiendas = kms(["tienda", "gasolinera", "bar"]);
+      if (fuentes.length || tiendas.length) {
+        L.push("");
+        L.push("Agua por el camino (OpenStreetMap):");
+        if (fuentes.length) L.push(`- Fuentes potables en el km ${lista(fuentes)}`);
+        if (tiendas.length) L.push(`- Tiendas, gasolineras o bares en el km ${lista(tiendas)}`);
+      }
+      const largo = tramosSinAgua()[0];
+      if (largo) L.push(`- Tramo más largo sin agua: del km ${decimal(largo.desde / 1000)} al ${decimal(largo.hasta / 1000)} (${duracion(largo.segundos)}${cfg.agua > 0 ? `, unos ${litros(largo.ml)}` : ""})`);
+    }
     if (estado.slug) {
       L.push("");
       L.push(`Ruta y GPX: ${new URL(conf.base + "ruta/" + estado.slug + "/", location.href).href}`);
@@ -1158,6 +1176,83 @@ async function iniciar(conf) {
   const distanciaTexto = (m) => (m < 1000 ? `${m} m` : `${decimal(m / 1000)} km`);
   const listaY = (xs) => (xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " y " + xs[xs.length - 1]);
 
+  /**
+   * Si un sitio está abierto cuando pasas por él (en ese km), con su horario
+   * de OpenStreetMap. null en las fuentes sin horario (están siempre) o si
+   * aún no hay horario de paso.
+   */
+  function horarioEn(s, metros) {
+    if ((s.cat === "agua" || s.cat === "dudosa") && !s.horario) return null;
+    const t = horaEn(metros);
+    if (!t) return null;
+    return cerca.abiertoA(s.horario, t);
+  }
+  /** «abierto a tu hora», «cerrado a tu hora (abre a las 17:00)»… En corto, el desconocido no se dice. */
+  const textoHorario = (h, corto) =>
+    !h ? "" : h.estado === "abierto" ? "abierto a tu hora" : h.estado === "cerrado" ? `cerrado a tu hora${h.abre ? ` (abre a las ${h.abre})` : ""}` : corto ? "" : "horario desconocido";
+  const spanHorario = (h, corto) => (textoHorario(h, corto) ? `<span class="plan-cerca-horario es-${h.estado}">${textoHorario(h, corto)}</span>` : "");
+
+  /**
+   * Dónde se puede rellenar, en orden por la ruta: tus paradas con agua, los
+   * puntos de la ruta con agua y, de OpenStreetMap, fuentes potables,
+   * tiendas, gasolineras y bares (los que estés buscando), en cada pasada.
+   * Sin fuentes sin confirmar ni sitios cerrados a tu hora.
+   */
+  function puntosDeRecarga() {
+    const res = [];
+    for (const x of estado.plan) if (TIPOS[x.tipo].recarga) res.push({ metros: x.metros, nombre: x.nota || TIPOS[x.tipo].etiqueta, origen: "plan" });
+    for (const w of estado.waypoints) if (CON_AGUA.includes(w.tipo) && Number.isFinite(w.metros)) res.push({ metros: w.metros, nombre: w.texto || w.etiqueta, etiqueta: w.etiqueta, origen: "ruta" });
+    for (const s of estado.cerca ? estado.cerca.sitios : []) {
+      if (s.cat === "dudosa") continue;
+      for (const q of pasosDe(s)) {
+        const h = horarioEn(s, q.metros);
+        if (h && h.estado === "cerrado") continue;
+        res.push({ metros: q.metros, nombre: nombreSitio(s), origen: "osm", sitio: s, desvio: q.desvio, horario: h });
+      }
+    }
+    return res.sort((a, b) => a.metros - b.metros);
+  }
+
+  /**
+   * Los huecos entre sitios para rellenar (y la salida y la llegada): lo que
+   * tardas en cada uno y el agua que gastas, con el calor de cada tramo a tu
+   * hora de paso (la misma cuenta que el plan de agua). De más agua a menos.
+   */
+  function tramosSinAgua() {
+    const u = estado.ultimo, a = estado.analisis;
+    if (!u || !a) return [];
+    const p = a.perfil, cfg = comida(), mov = enMovimiento(), tiempo = estado.tiempo;
+    const cortes = [0, ...puntosDeRecarga().map((x) => x.metros), a.distancia].sort((x, y) => x - y);
+    const res = [];
+    for (let k = 1; k < cortes.length; k++) {
+      const desde = cortes[k - 1], hasta = cortes[k];
+      if (hasta - desde < 2000) continue;
+      const i0 = indiceEn(desde), i1 = indiceEn(hasta);
+      let ml = 0, tMax = null;
+      for (let i = i0 + 1; i <= i1; i++) {
+        const t = tiempo ? tiempo.temp[i] : null;
+        if (t !== null && t !== undefined && (tMax === null || t > tMax)) tMax = t;
+        ml += (cfg.agua * factorCalor(t) * (mov[i] - mov[i - 1])) / 3600;
+      }
+      res.push({ desde, hasta, segundos: Math.max(0, mov[i1] - mov[i0]), ml, tMax });
+    }
+    return res.sort((x, y) => y.ml - x.ml || y.segundos - x.segundos);
+  }
+
+  function htmlTramosAgua() {
+    if (!estado.ultimo || !estado.cerca || buscandoCerca) return "";
+    const cfg = comida(), capacidad = cfg.bidones * cfg.bidonMl;
+    const tramos = tramosSinAgua();
+    const usados = ["fuentes potables", ...pedidosActivos().filter((q) => q.tipo !== "agua").map((q) => cerca.BUSQUEDAS[q.tipo].etiqueta.toLowerCase()), "tus paradas para rellenar"];
+    const pie = `<p class="plan-ayuda">Contando ${listaY(usados)}; sin las fuentes sin confirmar ni lo que esté cerrado a tu hora. El agua, con tus ml/h y el calor de cada tramo.</p>`;
+    if (!tramos.length) return `<div class="plan-tramos-agua"><p class="plan-tramos-titulo">Agua cada poco</p><p>No hay ningún tramo de más de 2 km sin dónde rellenar.</p>${pie}</div>`;
+    const filas = tramos.slice(0, 3).map((t) => {
+      const mucho = capacidad > 0 && cfg.agua > 0 && t.ml > capacidad;
+      return `<li class="${mucho ? "es-mucho" : ""}"><b>km ${decimal(t.desde / 1000)} → ${decimal(t.hasta / 1000)}</b> <span>(${decimal((t.hasta - t.desde) / 1000)} km)</span> · ${duracion(t.segundos)}${t.tMax !== null ? ` · hasta ${Math.round(t.tMax)} °C` : ""}${cfg.agua > 0 ? ` · <b>unos ${litros(t.ml)}</b>` : ""}${mucho ? ` <span class="plan-tramos-aviso">más de lo que llevas (${litros(capacidad)})</span>` : ""}</li>`;
+    });
+    return `<div class="plan-tramos-agua"><p class="plan-tramos-titulo">${tramos.length === 1 ? "Tramo sin agua" : "Tramos más largos sin agua"}</p><ul>${filas.join("")}</ul>${pie}</div>`;
+  }
+
   /** Qué buscar y a qué distancia: lo guardado o lo de por defecto. */
   function leerAjustesCerca() {
     const g = leer(CLAVE_CERCA) || {};
@@ -1336,7 +1431,7 @@ async function iniciar(conf) {
     if (!c.sitios.length && buscandoCerca) { caja.innerHTML = cabeza; return; }
     if (!c.sitios.length) {
       const nada = listaY(buscados.map((q) => `${cerca.BUSQUEDAS[q.tipo].etiqueta.toLowerCase()} a menos de ${distanciaTexto(q.radio)}`));
-      caja.innerHTML = `${cabeza}<p>OpenStreetMap no tiene ${nada} de la ruta.${buscados.some((q) => q.radio < 1000) ? " Prueba con más distancia." : ""}</p>${pie}`;
+      caja.innerHTML = `${cabeza}<p>OpenStreetMap no tiene ${nada} de la ruta.${buscados.some((q) => q.radio < 1000) ? " Prueba con más distancia." : ""}</p>${htmlTramosAgua()}${pie}`;
       return;
     }
     const resumen = buscados
@@ -1350,14 +1445,16 @@ async function iniciar(conf) {
       .join("");
     const fila = (s) => {
       const t = horaEn(s.metros);
+      const h = spanHorario(horarioEn(s, s.metros), true);
       return `<li><button type="button" class="plan-cerca-sitio" data-sitio="${esc(s.id)}">
         ${svgCerca(s.cat)}
         <span class="plan-cerca-texto"><b>${esc(nombreSitio(s))}</b>${s.nombre ? ` <small>${esc(s.generico)}</small>` : ""}${s.cat === "dudosa" ? ' <small class="plan-cerca-dudosa">sin confirmar</small>' : ""}
-          <span class="plan-cerca-meta">km ${decimal(s.metros / 1000)} · ${desvioTexto(s)}${t ? ` · pasas a las ${hora(t)}` : ""}${otrasPasadas(s) ? ` · ${otrasPasadas(s)}` : ""}</span></span>
+          <span class="plan-cerca-meta">km ${decimal(s.metros / 1000)} · ${desvioTexto(s)}${t ? ` · pasas a las ${hora(t)}` : ""}${h ? ` · ${h}` : ""}${otrasPasadas(s) ? ` · ${otrasPasadas(s)}` : ""}</span></span>
         ${enElPlan(s) ? '<span class="plan-cerca-en-plan">En el plan</span>' : ""}
       </button></li>`;
     };
     caja.innerHTML = `${cabeza}<p class="plan-cerca-resumen">${resumen}</p>
+      ${htmlTramosAgua()}
       <ul class="plan-cerca-lista">${c.sitios.map(fila).join("")}</ul>
       ${pie}`;
   }
@@ -1371,7 +1468,7 @@ async function iniciar(conf) {
       const icono = L.divIcon({ className: "", html: `<div class="cerca-mapa es-${s.cat}">${svgCerca(s.cat, 11)}</div>`, iconSize: [18, 18], iconAnchor: [9, 9] });
       L.marker([s.lat, s.lon], { icon: icono, zIndexOffset: 300, keyboard: false })
         .addTo(capa)
-        .bindTooltip(`<b>${esc(nombreSitio(s))}</b>${s.nombre ? " · " + esc(s.generico) : ""}${s.cat === "dudosa" ? " · sin confirmar" : ""}<br>km ${decimal(s.metros / 1000)} · ${desvioTexto(s)}${otrasPasadas(s) ? "<br>" + otrasPasadas(s) : ""}`)
+        .bindTooltip(`<b>${esc(nombreSitio(s))}</b>${s.nombre ? " · " + esc(s.generico) : ""}${s.cat === "dudosa" ? " · sin confirmar" : ""}<br>km ${decimal(s.metros / 1000)} · ${desvioTexto(s)}${textoHorario(horarioEn(s, s.metros), true) ? "<br>" + textoHorario(horarioEn(s, s.metros), true) : ""}${otrasPasadas(s) ? "<br>" + otrasPasadas(s) : ""}`)
         .on("click", (ev) => { L.DomEvent.stopPropagation(ev); abrirSitio(s.id); });
     });
     capa.addTo(GM.mapa);
@@ -1388,7 +1485,8 @@ async function iniciar(conf) {
     hoja.querySelector(".plan-hoja-titulo").textContent = nombreSitio(s);
     const linea = (q) => {
       const t = horaEn(q.metros);
-      return `km ${decimal(q.metros / 1000)} · ${desvioTexto(q)}${q.desvio >= 30 ? ` (${entero(q.desvio * 2)} m ida y vuelta)` : ""}${t ? ` · pasas a las ${hora(t)}` : ""}`;
+      const h = spanHorario(horarioEn(s, q.metros), false);
+      return `km ${decimal(q.metros / 1000)} · ${desvioTexto(q)}${q.desvio >= 30 ? ` (${entero(q.desvio * 2)} m ida y vuelta)` : ""}${t ? ` · pasas a las ${hora(t)}` : ""}${h ? ` · ${h}` : ""}`;
     };
     const enKm = (q) => (varios ? ` · km ${decimal(q.metros / 1000)}` : "");
     const botones = [];
@@ -1566,13 +1664,35 @@ async function iniciar(conf) {
     }
     const res = { total, capacidad, recargas: recargas.size, maxFactor, conCalor: !!tiempo };
     if (seco) {
-      // dónde rellenar: el último sitio con agua marcado antes de quedarse seco
-      const sitios = puntosDelPlan().filter((pt) => pt.grupo === "gpx" && CON_AGUA.includes(pt.tipo) && pt.metros > seco.desde.metros + 500);
+      // dónde rellenar: un sitio con agua antes de quedarse seco (de la ruta o
+      // de OpenStreetMap), de los últimos 10 km antes de ese punto el mejor:
+      // agua confirmada o punto de la ruta, abierto a tu hora y poco desvío
+      const sitios = puntosDeRecarga().filter((x) => x.origen !== "plan" && x.metros > seco.desde.metros + 500).map(aSugerencia);
+      const antes = sitios.filter((x) => x.metros <= seco.metros);
+      const cerca10 = antes.filter((x) => x.metros >= seco.metros - 10000);
+      const nota = (x) => (x.origen === "ruta" || (x.sitio && x.sitio.cat === "agua") ? 2 : 0) + (x.horario && x.horario.estado === "abierto" ? 1 : 0) - (x.desvio || 0) / 300;
       res.seco = seco;
-      res.antes = sitios.filter((pt) => pt.metros <= seco.metros).pop();
-      res.despues = sitios.find((pt) => pt.metros > seco.metros);
+      res.antes = cerca10.length ? cerca10.slice().sort((x, y) => nota(y) - nota(x) || y.metros - x.metros)[0] : antes.pop();
+      res.despues = sitios.find((x) => x.metros > seco.metros);
     }
     return res;
+  }
+
+  /** Un punto de recarga como sugerencia de «Rellenar ahí»: qué es, dónde y con qué nota se añade. */
+  function aSugerencia(x) {
+    const km = Math.round(x.metros / 100) / 10;
+    if (x.origen !== "osm") return Object.assign({}, x, { km, etiqueta: x.etiqueta || "Punto con agua", texto: x.nombre, minutos: 10 });
+    const s = x.sitio, C = cerca.CATEGORIAS[s.cat];
+    // en la sugerencia sí se dice si el horario no se sabe: no es lo mismo que abierto
+    const detalles = [s.nombre ? s.generico : "", x.desvio >= 30 ? `a ${entero(x.desvio)} m del camino` : "", textoHorario(x.horario, false)].filter(Boolean).join(", ");
+    return Object.assign({}, x, {
+      km,
+      etiqueta: C.etiqueta,
+      texto: nombreSitio(s) + (detalles ? `, ${detalles}` : ""),
+      nota: nombreSitio(s) + (x.desvio >= 30 ? ` · a ${entero(x.desvio)} m` : ""),
+      minutos: C.minutos,
+      osm: s.id,
+    });
   }
 
   function pintarResumenComida() {
@@ -1604,11 +1724,12 @@ async function iniciar(conf) {
       if (agua.seco) {
         let sugerencia;
         if (agua.antes) {
-          sugerencia = `Antes tienes ${esc(agua.antes.etiqueta.toLowerCase())}${agua.antes.texto ? ` (${esc(agua.antes.texto)})` : ""} en el km ${decimal(agua.antes.km)}. <button type="button" class="plan-boton-pequeno" data-avituallar="${Math.round(agua.antes.metros)}" data-nota="${esc(agua.antes.texto || agua.antes.etiqueta)}">Rellenar ahí</button>`;
+          const x = agua.antes;
+          sugerencia = `Antes tienes ${esc(x.etiqueta.toLowerCase())}${x.texto ? ` (${esc(x.texto)})` : ""} en el km ${decimal(x.km)}. <button type="button" class="plan-boton-pequeno" data-avituallar="${Math.round(x.metros)}" data-nota="${esc(x.nota || x.texto || x.etiqueta)}" data-minutos="${x.minutos || 10}"${x.osm ? ` data-osm="${esc(x.osm)}"` : ""}>Rellenar ahí</button>`;
         } else if (agua.despues) {
-          sugerencia = `El primer sitio con agua marcado está más adelante, en el km ${decimal(agua.despues.km)}. Toca la ruta donde sepas que hay agua y añade un avituallamiento.`;
+          sugerencia = `El primer sitio con agua está más adelante, en el km ${decimal(agua.despues.km)} (${esc(agua.despues.texto || agua.despues.etiqueta)}). Toca la ruta donde sepas que hay agua y añade un avituallamiento, o lleva más.`;
         } else {
-          sugerencia = "No hay fuentes ni tiendas marcadas en la ruta: toca la ruta donde sepas que hay agua y añade un avituallamiento.";
+          sugerencia = "No hay fuentes ni tiendas en la ruta ni cerca de ella (mira «Agua y comida en el camino»): toca la ruta donde sepas que hay agua y añade un avituallamiento.";
         }
         html += `<p class="plan-alerta">Con ${cfg.bidones} × ${entero(cfg.bidonMl)} ml <b>te quedas sin agua hacia el km ${decimal(agua.seco.metros / 1000)}</b> (${hora(agua.seco.hora)}). ${sugerencia}</p>`;
       } else {
@@ -1625,7 +1746,7 @@ async function iniciar(conf) {
   // los botones del bloque de comida viven fuera de #plan-resultado
   $("plan-comida-resumen").addEventListener("click", (e) => {
     const r = e.target.closest("[data-avituallar]");
-    if (r) anadir("avituallamiento", parseInt(r.dataset.avituallar, 10), r.dataset.nota || "");
+    if (r) anadir("avituallamiento", parseInt(r.dataset.avituallar, 10), r.dataset.nota || "", { minutos: parseInt(r.dataset.minutos, 10) || 10, osm: r.dataset.osm || undefined });
     if (e.target.closest("[data-regenerar]")) generarPlan();
   });
   $("plan-generar").addEventListener("click", generarPlan);

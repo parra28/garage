@@ -513,3 +513,108 @@ export function aCache(clave, sitios) {
 export function olvidar() {
   try { localStorage.removeItem(CLAVE_CACHE); } catch (e) {}
 }
+
+// ------------------------------------------------------------ horarios
+// La etiqueta opening_hours de OpenStreetMap, en sus formas habituales:
+// "24/7", "Mo-Fr 08:00-14:00,17:00-20:00; Sa 09:00-13:00; Su off",
+// "08:00-22:00", días sueltos o en rango (también "Fr-Mo"), horas que pasan
+// de medianoche ("22:00-02:00") y reglas posteriores que corrigen a las de
+// antes para sus días. Lo que no se entiende (meses, semanas, festivos con
+// horario propio, salida del sol, comentarios...) da null: mejor no decir
+// nada que decir algo mal. Los festivos ("PH") no se pueden saber: sus
+// reglas se ignoran.
+const DIAS_OSM = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+
+/** Las reglas de un horario, o null si no se entiende. [{ dias: [0..6] | null, tramos: [[ini, fin]] en minutos, suma }] */
+export function leerHorario(texto) {
+  const t = String(texto || "").trim();
+  if (!t) return null;
+  if (t === "24/7") return [{ dias: null, tramos: [[0, 1440]] }];
+  if (/\|\||"|\[|\]|sunrise|sunset|dawn|dusk|week|easter|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b|\d{4}/.test(t)) return null;
+  const reglas = [];
+  // ";" separa reglas que corrigen a las de antes; ", " tras una hora y antes
+  // de un día ("…20:00, Sa-Su 09:00-14:00") añade una regla que suma a las de antes
+  const trozos = [];
+  for (const r of t.split(";")) r.split(/(?<=\d)\s*,\s*(?=(?:Mo|Tu|We|Th|Fr|Sa|Su|PH|SH)\b)/).forEach((x, i) => trozos.push({ texto: x, suma: i > 0 }));
+  for (const { texto: crudo, suma } of trozos) {
+    const r = crudo.trim();
+    if (!r) continue;
+    const m = r.match(/^((?:Mo|Tu|We|Th|Fr|Sa|Su|PH|SH)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?(?:\s*,\s*(?:Mo|Tu|We|Th|Fr|Sa|Su|PH|SH)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?)*)?\s*(.*)$/);
+    if (!m) return null;
+    let dias = null;
+    if (m[1]) {
+      const partes = m[1].split(/\s*,\s*/);
+      const normales = partes.filter((x) => !/^(PH|SH)$/.test(x));
+      // una regla solo de festivos o vacaciones: no se puede saber, fuera
+      if (!normales.length) continue;
+      dias = [];
+      for (const p of normales) {
+        const [a, b] = p.split("-").map((d) => DIAS_OSM.indexOf(d));
+        if (b === undefined) dias.push(a);
+        else for (let d = a; ; d = (d + 1) % 7) { dias.push(d); if (d === b) break; }
+      }
+    }
+    const resto = m[2].trim();
+    let tramos;
+    if (/^(off|closed)$/i.test(resto)) tramos = [];
+    else if (/^open$/i.test(resto)) tramos = [[0, 1440]];
+    else {
+      if (!resto) return null;
+      tramos = [];
+      for (const h of resto.split(/\s*,\s*/)) {
+        const x = h.match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\+?$/);
+        if (!x) return null;
+        const ini = +x[1] * 60 + +x[2], fin = +x[3] * 60 + +x[4];
+        if (ini > 1440 || fin > 48 * 60 || +x[2] > 59 || +x[4] > 59) return null;
+        tramos.push([ini, fin]);
+      }
+    }
+    reglas.push({ dias, tramos, suma });
+  }
+  return reglas.length ? reglas : null;
+}
+
+/** Día de la semana (0 = lunes) y minuto del día de un instante, en una zona horaria. */
+const relojes = new Map();
+function relojEn(ms, zona) {
+  // crear el formateador cuesta: uno por zona
+  if (!relojes.has(zona)) relojes.set(zona, new Intl.DateTimeFormat("en-GB", { timeZone: zona, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }));
+  const partes = relojes.get(zona).formatToParts(new Date(ms));
+  const v = (k) => partes.find((p) => p.type === k).value;
+  return { dia: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(v("weekday")), minuto: +v("hour") * 60 + +v("minute") };
+}
+
+/** Los tramos de un día: los de la última regla que lo nombra (o que vale para todos), más las que suman. */
+function tramosDelDia(reglas, dia) {
+  let res = null;
+  for (const r of reglas) if (!r.dias || r.dias.includes(dia)) res = r.suma ? (res || []).concat(r.tramos) : r.tramos;
+  return res || [];
+}
+
+const hhmm = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+
+/**
+ * Si un sitio está abierto a una hora (ms): { estado: "abierto" } ,
+ * { estado: "cerrado", abre: "17:00" | null (ese día ya no) } o
+ * { estado: "desconocido" } si no hay horario o no se entiende.
+ */
+const leidos = new Map();
+export function abiertoA(horario, ms, zona = "Europe/Madrid") {
+  if (!leidos.has(horario)) leidos.set(horario, leerHorario(horario));
+  const reglas = leidos.get(horario);
+  if (!reglas || !Number.isFinite(ms)) return { estado: "desconocido" };
+  const { dia, minuto } = relojEn(ms, zona);
+  const hoy = tramosDelDia(reglas, dia);
+  const ayer = tramosDelDia(reglas, (dia + 6) % 7);
+  for (const [ini, fin] of hoy) {
+    // "22:00-02:00": hoy desde las 22; "08:00-24:00" hasta medianoche
+    if (fin > ini ? minuto >= ini && minuto < Math.min(fin, 1440) : minuto >= ini) return { estado: "abierto" };
+  }
+  // lo que viene de anoche: "22:00-02:00" o "18:00-26:00" del día anterior
+  for (const [ini, fin] of ayer) {
+    const hasta = fin < ini ? fin : fin > 1440 ? fin - 1440 : -1;
+    if (minuto < hasta) return { estado: "abierto" };
+  }
+  const luego = hoy.map(([ini]) => ini).filter((ini) => ini > minuto).sort((a, b) => a - b)[0];
+  return { estado: "cerrado", abre: luego !== undefined ? hhmm(luego) : null };
+}
