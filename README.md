@@ -184,6 +184,11 @@ salen en dos sitios con el mismo número:
 
 - en una franja bajo el perfil de altimetría, cada una en su tramo de
   kilómetros;
+- en el propio perfil, que se sombrea con el mismo criterio: gris claro
+  fuera de las subidas, oscuro dentro y negro en las rampas (más del 8 %
+  medido sobre al menos 200 m). Así lo oscuro coincide siempre con las
+  subidas numeradas. Los falsos llanos largos (menos del 3 % de media) quedan
+  en claro aunque ganen altura;
 - en la columna lateral, encima de las paradas, con su kilómetro, longitud,
   desnivel y pendiente media y máxima. Se ven las cinco más duras (dureza =
   desnivel por pendiente media) en orden de ruta, y el resto en un

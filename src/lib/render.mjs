@@ -26,11 +26,36 @@ export const LEAFLET = `<link rel="stylesheet" href="https://unpkg.com/leaflet@1
 
 // --------------------------------------------------------------- silueta
 
-/** Banda de pendiente de un tramo: 1 llano o suave, 2 media, 3 dura. */
-function banda(pendiente) {
-  if (pendiente === null || pendiente === undefined) return 1;
-  return pendiente >= 8 ? 3 : pendiente >= 4 ? 2 : 1;
+// rampa: más de este % medido sobre al menos estos metros
+const RAMPA = 8;
+const RAMPA_MEDIDA = 200;
+
+/** El perfil con un punto más (interpolado) donde empieza y acaba cada subida, para cortar justo ahí. */
+function cortarEnSubidas(validos, subidas) {
+  const cortes = [...new Set(subidas.flatMap((x) => [x.inicio, x.fin]))].sort((a, b) => a - b);
+  const res = [];
+  let c = 0;
+  for (let i = 0; i < validos.length; i++) {
+    const p = validos[i];
+    while (c < cortes.length && i > 0 && cortes[c] < p[0]) {
+      const q = validos[i - 1];
+      if (cortes[c] > q[0]) {
+        const t = (cortes[c] - q[0]) / (p[0] - q[0]);
+        const extra = p.slice();
+        extra[0] = cortes[c];
+        extra[1] = q[1] + (p[1] - q[1]) * t;
+        res.push(extra);
+      }
+      c++;
+    }
+    while (c < cortes.length && i === 0 && cortes[c] <= p[0]) c++;
+    res.push(p);
+  }
+  return res;
 }
+
+/** Color de una subida en la franja y en la lista: oscura, o negra si de media pasa del 8 %. */
+const bandaSubida = (media) => (media >= RAMPA ? 3 : 2);
 
 /** Paso redondo para las lineas de altitud: como mucho cuatro lineas. */
 function pasoAltitud(rango) {
@@ -64,25 +89,35 @@ export function silueta(perfil, { puntos = [], subidas = [], hero = false, clase
     return `<svg class="silueta${clase ? ` ${clase}` : ""}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
   }
 
-  // La pendiente punto a punto es ruido: se mide sobre una ventana de unos
-  // cientos de metros y los tramos muy cortos se funden con el anterior.
-  const ventana = Math.max(250, dTotal / 250);
-  let j0 = 0;
-  let j1 = 0;
-  const bandas = validos.map((p) => {
-    while (validos[j0][0] < p[0] - ventana) j0++;
-    while (j1 < validos.length - 1 && validos[j1 + 1][0] <= p[0] + ventana) j1++;
-    const dd = validos[j1][0] - validos[j0][0];
-    return banda(dd > 0 ? ((validos[j1][1] - validos[j0][1]) / dd) * 100 : 0);
-  });
-  const minimo = Math.max(400, dTotal / 120);
-  let inicio = 1;
-  for (let i = 2; i <= validos.length; i++) {
-    if (i === validos.length || bandas[i] !== bandas[inicio]) {
-      const largo = validos[i - 1][0] - validos[inicio - 1][0];
-      if (largo < minimo && inicio > 1) for (let k = inicio; k < i; k++) bandas[k] = bandas[inicio - 1];
-      inicio = i;
+  // El sombreado dice lo mismo que las subidas detectadas (gpx.mjs): fuera de
+  // ellas, claro; dentro, oscuro, y negro donde la pendiente pasa del 8 % al
+  // menos 200 m seguidos (las rampas). Antes se sombreaba por pendiente con su
+  // propio suavizado y no casaba: subidas enteras en claro (los trozos cortos
+  // de una subida irregular se borraban) y rampas sueltas en oscuro.
+  const conCortes = cortarEnSubidas(validos, subidas);
+  validos.length = 0;
+  validos.push(...conCortes);
+  const enSubida = (a, b) => subidas.some((x) => (a + b) / 2 > x.inicio && (a + b) / 2 < x.fin);
+  const bandas = validos.map((p, i) => (i > 0 && enSubida(validos[i - 1][0], p[0]) ? 2 : 1));
+  // pendiente de cada tramo dentro de una subida, sobre 200 m como poco
+  for (let i = 1; i < validos.length; i++) {
+    if (bandas[i] !== 2) continue;
+    let a = i - 1, b = i;
+    while (validos[b][0] - validos[a][0] < RAMPA_MEDIDA && (a > 0 || b < validos.length - 1)) {
+      if (a > 0 && bandas[a] === 2) a--;
+      else if (b < validos.length - 1 && bandas[b + 1] === 2) b++;
+      else break;
     }
+    const dd = validos[b][0] - validos[a][0];
+    if (dd > 0 && ((validos[b][1] - validos[a][1]) / dd) * 100 >= RAMPA) bandas[i] = 3;
+  }
+  // rampas de menos de 200 m: subida normal
+  for (let i = 1; i < validos.length; ) {
+    if (bandas[i] !== 3) { i++; continue; }
+    let k = i;
+    while (k < validos.length && bandas[k] === 3) k++;
+    if (validos[k - 1][0] - validos[i - 1][0] < RAMPA_MEDIDA) for (let q = i; q < k; q++) bandas[q] = 2;
+    i = k;
   }
 
   // tramos seguidos con la misma banda de pendiente, cada uno su poligono
@@ -164,7 +199,7 @@ export function silueta(perfil, { puntos = [], subidas = [], hero = false, clase
       return `<button type="button" class="subida-tramo fila-${fila}${i === iDura ? " es-la-dura" : ""}" data-inicio="${Math.round(x.inicio)}" data-fin="${Math.round(x.fin)}"
         style="left:${izq.toFixed(3)}%;width:${ancho.toFixed(3)}%"
         aria-label="Subida ${i + 1}: km ${decimal(x.inicio / 1000)} a ${decimal(x.fin / 1000)}, +${entero(x.desnivel)} m al ${decimal(x.media)} %. Ver en el mapa"
-        title="Subida ${i + 1} · km ${decimal(x.inicio / 1000)} → ${decimal(x.fin / 1000)} · +${entero(x.desnivel)} m · ${decimal(x.media)} %"><i class="pend-${banda(
+        title="Subida ${i + 1} · km ${decimal(x.inicio / 1000)} → ${decimal(x.fin / 1000)} · +${entero(x.desnivel)} m · ${decimal(x.media)} %"><i class="pend-${bandaSubida(
         x.media
       )}"></i><b>${i + 1}</b></button>`;
     })
@@ -188,9 +223,9 @@ export function silueta(perfil, { puntos = [], subidas = [], hero = false, clase
   ${subidas.length ? `<div class="hero-subidas filas-${filasFranja}" aria-label="Subidas de la ruta">${franja}</div>` : ""}
   <div class="hero-regla">${regla}</div>
   <div class="perfil-leyenda" aria-hidden="true">
-    <span><i class="pend-1"></i>Menos del 4 %</span>
-    <span><i class="pend-2"></i>Del 4 al 8 %</span>
-    <span><i class="pend-3"></i>Más del 8 %</span>
+    <span><i class="pend-1"></i>Sin subida</span>
+    <span><i class="pend-2"></i>Subida</span>
+    <span><i class="pend-3"></i>Rampa de más del 8 %</span>
   </div>
   <div id="perfil-globo" class="globo" hidden></div>
 </div>`;
@@ -651,7 +686,7 @@ export function bloqueSubidas(r) {
           <span><b>${decimal(x.media)}</b> %</span>
           <span>máx <b>${decimal(x.maxima)}</b> %</span>
         </span>
-        <span class="subida-barra"><i class="pend-${banda(x.media)}" style="width:${((dureza(x) / mayor) * 100).toFixed(1)}%"></i></span>
+        <span class="subida-barra"><i class="pend-${bandaSubida(x.media)}" style="width:${((dureza(x) / mayor) * 100).toFixed(1)}%"></i></span>
       </button></li>`;
 
   const suma = subidas.reduce((a, x) => a + x.desnivel, 0);
