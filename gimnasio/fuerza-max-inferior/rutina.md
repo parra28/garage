@@ -9,7 +9,7 @@ ejercicios: 6
 series: 24
 intensidad: 82–85 % 1RM
 fase: Bloque de invierno · 23 nov – 20 dic
-material: [hack squat, curl femoral, prensa, multipower, gemelos, polea, rodillo]
+material: [hack squat, curl femoral, prensa, extensión de cuádriceps, multipower, gemelos, polea, rodillo]
 resumen: Hack squat, curl femoral y trabajo unilateral por encima del 80 % del 1RM, todo en máquinas guiadas, sin barra libre ni mancuernas. El bloque central del invierno y el que más transferencia tiene al pedaleo.
 ---
 
@@ -176,15 +176,7 @@ Un pie en el centro de la plataforma, el otro apoyado fuera. Baja en 2–3 s has
 
 > 💡 **Multiarticular + unilateral = exactamente lo que prescribe el Cap. XX.** Y replica el gesto real: pedaleas con una pierna a la vez. Además te dice si tienes asimetría, cosa que la bilateral esconde. **Manos en los agarres laterales.**
 
-## A4 · Zancada en multipower *(o extensión de cuádriceps a una pierna)*
-
-![Zancada en multipower](videos/fedb-zancada-multipower.gif)
-
-*En la animación los discos tapan las piernas. El gesto de piernas es este, el mismo que sin máquina:*
-
-![Zancada sin peso](videos/fedb-zancada-caminando.gif)
-
-*Alternativa si el multipower está ocupado — extensión de cuádriceps a una pierna:*
+## A4 · Extensión de cuádriceps a una pierna *(o zancada en multipower)*
 
 ![Extensión de cuádriceps a una pierna](videos/fedb-extension-cuadriceps-una-pierna.gif)
 
@@ -192,9 +184,19 @@ Un pie en el centro de la plataforma, el otro apoyado fuera. Baja en 2–3 s has
 |:------:|:----:|:--------:|:----------:|
 | **3** | **8 por pierna** | 90 s | RPE 7, sin fallo |
 
-Barra del multipower sobre el trapecio, un pie **un paso largo por delante** y el otro atrás, sobre la punta. **Baja recto** hasta que la rodilla de atrás casi toque el suelo, con el torso vertical, y sube empujando con la pierna de delante. Haz las 8 de una pierna y cambia. **Si quieres más:** el pie de atrás sobre un banco (como en la animación), pero solo cuando la versión con los dos pies en el suelo te salga fácil.
+Sentado, la espalda pegada al respaldo y el rodillo **justo encima del tobillo**, nunca sobre el empeine. Ajusta el respaldo para que **la rodilla quede alineada con el eje de giro** de la máquina: si no, el peso se te va a la rótula. Extiende **una sola pierna** hasta dejarla recta, aprieta **1 s arriba** y baja en 2–3 s sin soltar. Las 8 de una pierna y cambias, **sin descanso entre lados**.
 
-> 💡 Patrón unilateral, el que más se parece a subir de pie en una rampa. El multipower guía la barra, así que no tienes que equilibrarla: solo bajar y subir. **La extensión de cuádriceps** no es lo mismo —no trabaja el glúteo ni la estabilidad—, pero sirve para no saltarte el trabajo de pierna a pierna si la máquina está ocupada.
+*Alternativa si prefieres el patrón de zancada — en multipower:*
+
+![Zancada en multipower](videos/fedb-zancada-multipower.gif)
+
+*En esa foto los discos tapan las piernas. El gesto, visto de perfil:*
+
+![Zancada vista de perfil](videos/fedb-zancada-barra.gif)
+
+Barra del multipower sobre el trapecio, un pie **un paso largo por delante** y el otro atrás, sobre la punta. **Baja recto** hasta que la rodilla de atrás casi toque el suelo, con el torso vertical, y sube empujando con la pierna de delante. Las 8 de una pierna y cambias.
+
+> 💡 Lo que importa de este hueco es que sea **pierna a pierna**: es lo que destapa las asimetrías que la prensa bilateral esconde. Lo que la extensión **no** te da es glúteo ni estabilidad de cadera —es rodilla pura, en cadena abierta—, y eso ya lo cubren el hack squat del A1 y la prensa unilateral del A3, que van antes y mucho más pesadas. Si un día está el multipower libre, la zancada suma lo que a esta le falta.
 
 ## A5 · Gemelos sentado en máquina *(o dorsiflexión en escalón)*
 
@@ -243,7 +245,7 @@ De rodillas, rodillo bajo los hombros, **lumbar en ligera retroversión**. Rueda
 | **A1** ⭐ | Hack squat (o sentadilla en multipower) | 5 × 5 | **82–85 %** | **3 min** |
 | **A2** ⭐ | Curl femoral sentado o tumbado | 4 × 6–8 | reserva 2 | 2 min |
 | **A3** ⭐ | Prensa 45° a una pierna | 4 × 6/pierna | ~80 % | 2 min |
-| **A4** | Zancada en multipower / extensión a una pierna | 3 × 8/pierna | RPE 7 | 90 s |
+| **A4** | Extensión de cuádriceps a una pierna / zancada | 3 × 8/pierna | RPE 7 | 90 s |
 | **A5** | Gemelos sentado / dorsiflexión en escalón | 4 × 8–10 | RPE 7–8 | 60 s |
 | **A6** | Rodillo abdominal / crunch en polea | 4 × 15 | — | 60 s |
 
